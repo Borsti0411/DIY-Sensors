@@ -91,13 +91,18 @@ The LiPo is soldered to the **BAT+ / BAT−** pads on the back. Mind the polarit
 
 ### Ready-made firmware
 
-Download `DIY-Sensors-xiao_esp32c6.bin` from the [Releases](https://github.com/Borsti0411/DIY-Sensors/releases) page and flash it with the [Espressif web flasher](https://espressif.github.io/esptool-js/) (Chrome or Edge):
+Two files are on the [Releases](https://github.com/Borsti0411/DIY-Sensors/releases) page. Flash them with the [Espressif web flasher](https://espressif.github.io/esptool-js/) (Chrome or Edge):
+
+| File | Address | When |
+|---|---|---|
+| `DIY-Sensors-xiao_esp32c6.bin` | **0x0** | first installation: complete image with bootloader, partition table and app. **Erases the saved settings.** |
+| `DIY-Sensors-xiao_esp32c6-update.bin` | **0x10000** | updating a sensor that already runs DIY-Sensors: only the app, **the settings are kept** |
 
 1. Put the XIAO into bootloader mode (see below), click **Connect** and choose the COM port.
-2. Flash address **0x0**, select the `.bin` file, click **Program**.
-3. Press **R**. The sensor starts in setup mode.
+2. Enter the address from the table, select the file, click **Program**.
+3. Press **R**. After a first installation the sensor starts in setup mode (the LED stays on); after an update it continues with its settings.
 
-The image contains bootloader, partition table and app, so it always goes to address 0x0. The firmware uses the `huge_app` partition table (3 MB app, no over-the-air updates); saved settings survive flashing.
+The firmware uses the `huge_app` partition table (3 MB app, no over-the-air updates). Uploading from PlatformIO also keeps the settings.
 
 ### Building it yourself
 
@@ -132,7 +137,7 @@ The assistant is a single page in `portal/index.html`. `tools/embed_portal.py` c
 
 Forgot the setup Wi-Fi password? Erase the flash (**Erase Flash** in the web flasher) and flash the firmware again – all settings are reset.
 
-The LED stays on while setup mode is active. After 10 minutes without use the portal closes; an unconfigured sensor then sleeps until the next reset. Settings are stored in the ESP's flash and survive firmware updates and empty batteries.
+The LED stays on while setup mode is active. After 10 minutes without use the portal closes; an unconfigured sensor then sleeps until the next reset. Settings are stored in the ESP's flash and survive empty batteries and firmware updates with the update file or from PlatformIO (the complete image for address 0x0 erases them).
 
 ### Uploading firmware
 

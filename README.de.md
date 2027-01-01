@@ -91,13 +91,18 @@ Der LiPo wird auf der Rückseite an die Pads **BAT+ / BAT−** gelötet. Auf die
 
 ### Fertige Firmware
 
-`DIY-Sensors-xiao_esp32c6.bin` von der Seite [Releases](https://github.com/Borsti0411/DIY-Sensors/releases) herunterladen und mit dem [Web-Flasher von Espressif](https://espressif.github.io/esptool-js/) (Chrome oder Edge) aufspielen:
+Auf der Seite [Releases](https://github.com/Borsti0411/DIY-Sensors/releases) liegen zwei Dateien. Aufgespielt werden sie mit dem [Web-Flasher von Espressif](https://espressif.github.io/esptool-js/) (Chrome oder Edge):
+
+| Datei | Adresse | Wann |
+|---|---|---|
+| `DIY-Sensors-xiao_esp32c6.bin` | **0x0** | Erstinstallation: komplettes Image mit Bootloader, Partitionstabelle und Programm. **Löscht die gespeicherten Einstellungen.** |
+| `DIY-Sensors-xiao_esp32c6-update.bin` | **0x10000** | Update eines Sensors, auf dem DIY-Sensors schon läuft: nur das Programm, **die Einstellungen bleiben erhalten** |
 
 1. XIAO in den Bootloader-Modus bringen (siehe unten), auf **Connect** klicken und den COM-Port wählen.
-2. Als Adresse **0x0** eintragen, die `.bin`-Datei auswählen und auf **Program** klicken.
-3. **R** drücken. Der Sensor startet im Einrichtungsmodus.
+2. Die Adresse aus der Tabelle eintragen, die Datei auswählen und auf **Program** klicken.
+3. **R** drücken. Nach einer Erstinstallation startet der Sensor im Einrichtungsmodus (die LED bleibt an), nach einem Update macht er mit seinen Einstellungen weiter.
 
-Das Image enthält Bootloader, Partitionstabelle und Programm und kommt deshalb immer an Adresse 0x0. Die Firmware nutzt die Partitionstabelle `huge_app` (3 MB Programm, keine Updates über das WLAN); gespeicherte Einstellungen bleiben beim Flashen erhalten.
+Die Firmware nutzt die Partitionstabelle `huge_app` (3 MB Programm, keine Updates über das WLAN). Auch das Hochladen aus PlatformIO lässt die Einstellungen stehen.
 
 ### Selbst bauen
 
@@ -132,7 +137,7 @@ Der Assistent ist eine einzelne Seite in `portal/index.html`. `tools/embed_porta
 
 Passwort des Einrichtungs-WLANs vergessen? Den Flash löschen (**Erase Flash** im Web-Flasher) und die Firmware neu aufspielen – dann sind alle Einstellungen zurückgesetzt.
 
-Die LED leuchtet, solange der Einrichtungsmodus aktiv ist. Nach 10 Minuten ohne Benutzung schließt sich das Portal; ein noch nicht eingerichteter Sensor schläft dann bis zum nächsten Reset. Die Einstellungen liegen im Flash des ESP und überstehen Firmware-Updates und leere Akkus.
+Die LED leuchtet, solange der Einrichtungsmodus aktiv ist. Nach 10 Minuten ohne Benutzung schließt sich das Portal; ein noch nicht eingerichteter Sensor schläft dann bis zum nächsten Reset. Die Einstellungen liegen im Flash des ESP und überstehen leere Akkus und Firmware-Updates mit der Update-Datei oder aus PlatformIO (das komplette Image für Adresse 0x0 löscht sie).
 
 ### Firmware hochladen
 
