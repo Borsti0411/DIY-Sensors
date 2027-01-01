@@ -6,7 +6,8 @@
 // goes back to sleep (timer, contact wake-up, retry after a failed send).
 //
 //   WakeCycle c = beginCycle(cause, retryDelayS, hardware, settings);
-//   ... measure, send if c.send ...
+//   ... measure, evaluate limits ...
+//   if (worthSending(c, hardware, settings, alarms.changed)) ... send ...
 //   SleepPlan p = planSleep(delivered, retryDelayS, reportedOpen, hardware, settings);
 #pragma once
 #include "hardware.h"
@@ -31,6 +32,11 @@ struct SleepPlan {
   bool     armContact;     // wake up when the reed contact changes
   bool     wakeOnHigh;     // level to wake on: the opposite of what was reported
 };
+
+// After measuring: is the report worth sending? Webhooks with limits on a climate
+// sensor only notify about measurements when a limit is crossed or fine again
+// (MQTT keeps receiving every measurement).
+bool worthSending(const WakeCycle& cycle, const Hardware& hardware, const Settings& settings, bool alarmsChanged);
 
 // `delivered`: the report arrived (or there was nothing to send).
 // `reportedOpen`: the contact state that was last sent or attempted.

@@ -77,6 +77,11 @@ String hardwareJson() {
          ",\"temp\":" + (r.hasClimate ? String(r.temperature, 1) : String("null")) +
          ",\"humidity\":" + (r.hasClimate && r.humidity >= 0 ? String(r.humidity, 0) : String("-1")) +
          ",\"co2\":" + (r.hasClimate && r.co2 >= 0 ? String(r.co2) : String("-1")) +
+         ",\"pressure\":" + (r.hasClimate && r.pressure >= 0 ? String(r.pressure, 0) : String("-1")) +
+         // what the climate sensor can measure, for the limit fields
+         ",\"hasHumidity\":" + (hardware.hasHumidity() ? "true" : "false") +
+         ",\"hasPressure\":" + (hardware.hasPressure() ? "true" : "false") +
+         ",\"hasCo2\":" + (hardware.hasCo2() ? "true" : "false") +
          ",\"battery\":" + (hardware.battery ? String(r.batteryMv) : String("-1")) + "}";
 }
 
@@ -296,6 +301,19 @@ String readForm(Settings& s) {
   if (!isValidName(s.deviceName))                                      fail("name");
   if (hours < 1 || hours > 168)                                        fail("heartbeat");
   if (minutes < 5 || minutes > 1440)                                   fail("measure");
+  // limits: empty or a number in the sensor's range, lower below upper; stored with "." as decimal point
+  struct LimitCheck { String* min; String* max; float lo, hi; const char* code; };
+  LimitCheck checks[] = {{&s.tempMin, &s.tempMax, -40, 125, "lim_temp"}, {&s.humMin, &s.humMax, 0, 100, "lim_hum"},
+                         {&s.pressMin, &s.pressMax, 300, 1100, "lim_press"}, {&s.co2Min, &s.co2Max, 0, 40000, "lim_co2"}};
+  for (LimitCheck& c : checks) {
+    float lo = 0, hi = 0;
+    c.min->trim(); c.max->trim();
+    c.min->replace(",", "."); c.max->replace(",", ".");
+    bool hasLo = parseLimit(*c.min, lo), hasHi = parseLimit(*c.max, hi);
+    bool ok = (c.min->isEmpty() || (hasLo && lo >= c.lo && lo <= c.hi)) &&
+              (c.max->isEmpty() || (hasHi && hi >= c.lo && hi <= c.hi)) && !(hasLo && hasHi && lo >= hi);
+    if (!ok) fail(c.code);
+  }
   if (newApPassword.length()) {
     if (newApPassword.length() < 8 || newApPassword.length() > 63)     fail("ap_password");
     else s.portalPassword = newApPassword;
@@ -326,6 +344,7 @@ void handlePreview() {
   }
   Report sample = pageReading();
   sample.wake = hardware.reed ? "reed" : hardware.measuresPeriodically() ? "measure" : "heartbeat";
+  sample.alarms = evaluateAlarms(sample, s, 0);   // shows a limit event if the current values are outside
   Request req = renderRequest(s, sample);
   bool get = req.method == "GET";
   sendJson("{\"method\":" + jsonEscape(req.method) + ",\"url\":" + jsonEscape(req.url) +
@@ -389,6 +408,7 @@ void runPendingTest() {
     ip = WiFi.localIP().toString();
     rssi = WiFi.RSSI();
     Report sample = readSensors ? readSensors(hardware) : Report();
+    sample.alarms = evaluateAlarms(sample, settings, 0);
     Delivery d = deliverTest(settings, sample);   // MQTT: login only; webhooks: send a test message
     result = d.ok ? "ok" : d.problem;
     code = d.code;

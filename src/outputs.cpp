@@ -45,13 +45,55 @@ String number(float value, int decimals, bool decimalComma) {
   return v;
 }
 
-// "🌡 21,5 °C · 💧 45 % · CO₂ 850 ppm", values the sensor cannot measure are left out
-String climateText(const Report& r, bool de) {
+bool fahrenheit(const Settings& s) { return s.tempUnit == "f"; }
+float toUnit(const Settings& s, float celsius) { return fahrenheit(s) ? celsius * 9.0f / 5.0f + 32.0f : celsius; }
+const char* unitText(const Settings& s) { return fahrenheit(s) ? "°F" : "°C"; }
+
+// A value with its unit, as shown in messages: "21,5 °C", "45 %", "1013 hPa", "850 ppm"
+String valueText(const Settings& s, Quantity q, float v, bool de) {
+  switch (q) {
+    case Quantity::Temperature: return number(toUnit(s, v), 1, de) + " " + unitText(s);
+    case Quantity::Humidity:    return number(v, 0, de) + " %";
+    case Quantity::Pressure:    return number(v, 0, de) + " hPa";
+    default:                    return String((int)v) + " ppm";
+  }
+}
+
+// "🌡 21,5 °C · 💧 45 % · 1013 hPa · CO₂ 850 ppm", values the sensor cannot measure are left out
+String climateText(const Settings& s, const Report& r, bool de) {
   if (!r.hasClimate) return "";
-  String text = "🌡 " + number(r.temperature, 1, de) + " °C";
-  if (r.humidity >= 0) text += " · 💧 " + number(r.humidity, 0, de) + " %";
-  if (r.co2 >= 0) text += " · CO₂ " + String(r.co2) + " ppm";
+  String text = "🌡 " + valueText(s, Quantity::Temperature, r.temperature, de);
+  if (r.humidity >= 0) text += " · 💧 " + valueText(s, Quantity::Humidity, r.humidity, de);
+  if (r.pressure >= 0) text += " · " + valueText(s, Quantity::Pressure, r.pressure, de);
+  if (r.co2 >= 0) text += " · CO₂ " + valueText(s, Quantity::Co2, r.co2, de);
   return text;
+}
+
+// "Temperatur über 26 °C", "CO₂ wieder normal"
+String alarmText(const Settings& s, const AlarmEvent& e, bool de) {
+  const char* names[2][QUANTITY_COUNT] = {{"Temperature", "Humidity", "Pressure", "CO₂"},
+                                          {"Temperatur", "Luftfeuchte", "Luftdruck", "CO₂"}};
+  String name = names[de ? 1 : 0][(int)e.quantity];
+  if (e.level == Level::Ok) return name + (de ? " wieder normal" : " back to normal");
+  return name + (e.level == Level::High ? (de ? " über " : " above ") : (de ? " unter " : " below ")) +
+         valueText(s, e.quantity, e.limit, de);
+}
+
+String alarmsText(const Settings& s, const Report& r, bool de) {
+  String text;
+  for (int i = 0; i < r.alarms.eventCount; i++) text += (text.length() ? " · " : "") + alarmText(s, r.alarms.events[i], de);
+  return text;
+}
+
+// Active alarms as keys, e.g. "temp_high,co2_high"
+String activeAlarms(const Report& r) {
+  String keys;
+  for (int i = 0; i < QUANTITY_COUNT; i++) {
+    Level l = levelOf(r.alarms.state, (Quantity)i);
+    if (l == Level::Ok) continue;
+    keys += String(keys.length() ? "," : "") + quantityKey((Quantity)i) + (l == Level::High ? "_high" : "_low");
+  }
+  return keys;
 }
 
 // Human-readable message in the language chosen in setup.
@@ -67,6 +109,12 @@ Message buildMessage(const Settings& s, const Report& r) {
   } else if (contactEvent) {
     m.icon = r.open ? "🔓" : "🔒";
     add(stateText(s, r));
+    add(alarmsText(s, r, de));
+  } else if (r.alarms.eventCount) {                 // a limit was crossed (or is fine again)
+    bool alarm = false;
+    for (int i = 0; i < r.alarms.eventCount; i++) alarm |= r.alarms.events[i].level != Level::Ok;
+    m.icon = alarm ? "⚠️" : "🟢";
+    add(alarmsText(s, r, de));
   } else if (r.hasClimate) {                         // measurement, contact state goes after the values
     m.icon = "🌡";
   } else if (isWake(r, "measure") && r.batteryMv >= 0) {   // battery monitor on its own
@@ -76,7 +124,7 @@ Message buildMessage(const Settings& s, const Report& r) {
     add(String(de ? "aktiv" : "active") +
         (r.hasContact ? (r.open ? (de ? ", aktuell offen" : ", currently open") : (de ? ", aktuell geschlossen" : ", currently closed")) : ""));
   }
-  String climate = climateText(r, de);
+  String climate = climateText(s, r, de);
   if (m.icon == "🌡" && climate.startsWith("🌡 ")) climate = climate.substring(strlen("🌡 "));   // icon already in front
   add(climate);
   if (m.icon == "🌡" && r.hasContact)
@@ -125,8 +173,22 @@ String reportJson(const Settings& s, const Report& r) {
   if (r.hasClimate) {
     json += "\"temp_c\":"   + String(r.temperature, 2) + ",";
     json += "\"humidity\":" + (r.humidity >= 0 ? String(r.humidity, 1) : String("-1")) + ",";
+    if (fahrenheit(s)) json += "\"temp_f\":" + String(toUnit(s, r.temperature), 2) + ",";
+    if (r.pressure >= 0) json += "\"pressure_hpa\":" + String(r.pressure, 1) + ",";
     if (r.co2 >= 0) json += "\"co2_ppm\":" + String(r.co2) + ",";
     json += "\"sensor\":\"" + String(r.sensor) + "\",";
+  }
+  if (r.alarms.enabled) {
+    String keys = activeAlarms(r), list;
+    int start = 0;
+    while (start < (int)keys.length()) {
+      int comma = keys.indexOf(',', start);
+      if (comma < 0) comma = keys.length();
+      list += String(list.length() ? "," : "") + "\"" + keys.substring(start, comma) + "\"";
+      start = comma + 1;
+    }
+    json += "\"alarms\":[" + list + "],";
+    json += "\"alarm_changed\":" + String(r.alarms.changed ? "true" : "false") + ",";
   }
   json += "\"bat_mv\":"   + String(r.batteryMv) + ",";
   json += "\"rssi\":"     + String(WiFi.RSSI()) + ",";
@@ -162,6 +224,12 @@ String fillTemplate(const String& tpl, const Settings& s, const Report& r, Escap
     {"temp_c",     r.hasClimate ? String(r.temperature, 2) : String("null")},
     {"humidity",   r.hasClimate && r.humidity >= 0 ? String(r.humidity, 1) : String("-1")},
     {"co2",        r.hasClimate && r.co2 >= 0 ? String(r.co2) : String("-1")},
+    {"temp_f",     r.hasClimate ? String(r.temperature * 9.0f / 5.0f + 32.0f, 2) : String("null")},
+    {"temp",       r.hasClimate ? String(toUnit(s, r.temperature), 2) : String("null")},
+    {"unit",       unitText(s)},
+    {"pressure",   r.hasClimate && r.pressure >= 0 ? String(r.pressure, 1) : String("-1")},
+    {"alarms",     activeAlarms(r)},
+    {"alarm_text", alarmsText(s, r, s.portalLanguage == "de")},
     {"sensor",     r.sensor},
     {"message",    fullText(s, r)},
     {"battery_mv", String(r.batteryMv)},
@@ -194,7 +262,9 @@ String defaultBody(const Settings& s, const Report& r) {
     String body = "device=" + urlEncode(s.deviceName);
     if (r.hasContact) body += "&state=" + String(r.open ? "open" : "closed");
     if (r.hasClimate) body += "&temp_c=" + String(r.temperature, 2) + "&humidity=" + (r.humidity >= 0 ? String(r.humidity, 1) : String("-1"));
+    if (r.hasClimate && r.pressure >= 0) body += "&pressure=" + String(r.pressure, 1);
     if (r.hasClimate && r.co2 >= 0) body += "&co2=" + String(r.co2);
+    if (r.alarms.enabled) body += "&alarms=" + urlEncode(activeAlarms(r));
     return body + "&battery_mv=" + String(r.batteryMv) + "&wake=" + String(r.wake) + "&boot=" + String(r.boot);
   }
   if (s.customType == "text") return fullText(s, r);

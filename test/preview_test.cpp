@@ -1,6 +1,7 @@
 #include "../src/setup_portal.cpp"
 #include "../src/outputs.cpp"
 #include "../src/settings.cpp"
+#include "../src/alarms.cpp"
 #include <iostream>
 const uint8_t fakeStart[4] asm("_binary_x509_crt_bundle_start") = {0};
 const uint8_t fakeEnd[1] asm("_binary_x509_crt_bundle_end") = {0};

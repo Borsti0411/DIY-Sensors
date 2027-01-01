@@ -17,7 +17,8 @@ Battery-powered DIY sensors built around a Seeed Studio XIAO ESP32C6 and a small
 - No standby current through the reed contact (changeover switch, no pull-up)
 - Fast Wi-Fi reconnect (remembered channel/BSSID + static IP) for long battery life
 - Optional battery voltage measurement, also usable on its own as a battery monitor
-- Optional climate sensor (SCD41, SHT4x, SHT3x, AHT20, BME280 or BMP280) for temperature and humidity, with the SCD41 also CO₂
+- Optional climate sensor (SCD41, SHT4x, SHT3x, AHT20, BME280 or BMP280) for temperature and humidity, with the SCD41 also CO₂, with BME280 / BMP280 also air pressure
+- Adjustable upper and lower limits for temperature, humidity, pressure and CO₂ with notifications; °C or °F
 - Reed contact, climate sensor and battery measurement are **detected automatically**
 - Setup portal: the sensor opens its own password-protected Wi-Fi access point with a web page (English / German) to enter Wi-Fi, MQTT and topic and to test the connection – no recompiling
 - Maintenance mode: after a reset it stays awake while connected to a PC, so firmware updates need no button tricks
@@ -70,6 +71,20 @@ After every reset (power-on, R button, flashing) the sensor checks what is conne
 
 With a climate sensor – or with only the battery measurement, as a battery monitor – the ESP also wakes up at the measurement interval (default 60 minutes, adjustable in the setup assistant) and sends temperature and humidity. These messages replace the heartbeat. Without a reed contact, no wake-up on the contact is armed. The setup assistant shows what was found, with current readings; the reed contact is shown live (updated every 250 ms), which helps to find the right magnet distance. If you add or remove hardware, press R afterwards.
 
+### Limits and unit
+
+With a climate sensor, the **device** step of the setup assistant also offers:
+
+- **Temperature unit** °C or °F – for messages, the setup page and the limit fields. The JSON always contains `temp_c`, with °F additionally `temp_f`.
+- **Limits for notifications:** a lower and an upper value for each quantity the sensor delivers (temperature, humidity, pressure, CO₂). Leave a field empty for no limit.
+
+An alarm starts when a value goes above its upper or below its lower limit, and ends when it is back in range by a small margin (0.5 °C, 2 %, 1 hPa, 50 ppm), so a value hovering at the limit does not flap:
+
+- **Webhooks:** with limits set, a measurement only sends a message when a limit is crossed – e.g. `⚠️ Bathroom: Humidity above 65 % · 🌡 22.4 °C · 💧 71 % · 🔋 3.98 V` – and again when it is fine (`🟢 … Humidity back to normal`). Contact changes are always reported. Without limits every measurement is sent, as before.
+- **MQTT:** every measurement is still published. The JSON additionally contains `alarms` (the limits currently exceeded, e.g. `["humidity_high"]`) and `alarm_changed`.
+
+If sending fails, the change is sent again with the next retry, so no alarm gets lost.
+
 The LiPo is soldered to the **BAT+ / BAT−** pads on the back. Mind the polarity. A small JST-PH connector in between makes it easy to disconnect the battery later.
 
 ## Firmware
@@ -109,7 +124,8 @@ A setup assistant guides you through six steps: **Wi-Fi** (tap your network in t
 - Switch the language with **ENG / DEU** at the top at any time without losing your input (English is the default; the choice is remembered).
 - Each step checks its fields before you continue.
 - The last page shows a summary with an **Edit** link per section. **Test connection** connects to your Wi-Fi and then checks the destination, and shows what worked – e.g. "network not found", "password wrong", "MQTT login rejected" or "chat not found". For MQTT it only checks the login; for webhooks it sends a test message. Your phone may lose the setup Wi-Fi for a moment during the test; the page continues by itself once it reconnects.
-- **Save** stores everything and restarts the sensor. Saved passwords are never shown; leave a password field empty to keep it.
+- Opening setup mode again shows the current settings: all fields are filled in with the saved values, so you only change what you need.
+- **Save** stores everything and restarts the sensor. Saved passwords, tokens and secret webhook URLs are never shown – the field says "unchanged"; leave it empty to keep the saved value. Fields that may be empty (Wi-Fi and MQTT password, ntfy token, extra header) have a box to remove the saved value.
 - The page follows the phone's light or dark mode.
 
 The assistant is a single page in `portal/index.html`. `tools/embed_portal.py` compresses it into `src/portal_page.h` automatically before every build.
@@ -149,6 +165,9 @@ With a climate sensor, or with a climate sensor only:
 | `state` / `open` | contact state as text and as boolean. Missing without a reed contact |
 | `temp_c` / `humidity` / `sensor` | temperature in °C, relative humidity in % and sensor type. Only with a climate sensor; `humidity` is `-1` if the sensor cannot measure humidity (BMP280) |
 | `co2_ppm` | CO₂ in ppm, only with the SCD41 |
+| `pressure_hpa` | air pressure in hPa, only with BME280 / BMP280 |
+| `temp_f` | temperature in °F, only if °F is chosen |
+| `alarms` / `alarm_changed` | limits currently exceeded (`temp_high`, `temp_low`, `humidity_high`, `pressure_low`, `co2_high`, …) and whether that changed with this message. Only if limits are set |
 | `bat_mv` | battery voltage in mV (`-1` without battery measurement). While charging it reads slightly high |
 | `rssi` | Wi-Fi signal strength |
 | `wake` | `reed` (contact changed), `measure` (measurement interval with climate sensor or battery monitor), `heartbeat` (timer), `retry` (resending after a failed attempt) or `reset` (power-on / reset button / flashing) |
@@ -195,6 +214,11 @@ Variables work in the URL and in the body template. Values are encoded to fit wh
 | `{temp_c}` | `21.53` | temperature in °C, `null` without a climate sensor |
 | `{humidity}` | `45.2` | relative humidity in %, `-1` if not measured |
 | `{co2}` | `852` | CO₂ in ppm, `-1` without SCD41 |
+| `{temp}` / `{unit}` | `71.24` / `°F` | temperature in the chosen unit and the unit |
+| `{temp_f}` | `71.24` | temperature in °F, `null` without a climate sensor |
+| `{pressure}` | `1013.2` | air pressure in hPa, `-1` without BME280 / BMP280 |
+| `{alarms}` | `temp_high,co2_high` | limits currently exceeded, empty if none |
+| `{alarm_text}` | `Temperature above 26 °C` | what just changed, empty if nothing |
 | `{sensor}` | `SHT4x` | climate sensor type, empty without one |
 | `{message}` | `🔓 front-door: opened · 🔋 3.98 V` | the full message text |
 | `{battery_mv}` | `3981` | battery voltage in mV, `-1` without measurement |

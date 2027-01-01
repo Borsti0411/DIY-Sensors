@@ -21,15 +21,15 @@ enum class ClimateSensor : uint8_t { None, SHT4x, SHT3x, AHT20, BME280, BMP280, 
 
 // What each climate sensor can measure, indexed by ClimateSensor.
 // The drivers (detection and reading) are in one table in hardware.cpp.
-struct ClimateInfo { const char* name; bool humidity; bool co2; };
+struct ClimateInfo { const char* name; bool humidity; bool co2; bool pressure; };
 constexpr ClimateInfo CLIMATE_INFO[] = {
-  {"",       false, false},   // None
-  {"SHT4x",  true,  false},
-  {"SHT3x",  true,  false},
-  {"AHT20",  true,  false},
-  {"BME280", true,  false},
-  {"BMP280", false, false},   // temperature (and pressure) only
-  {"SCD41",  true,  true},
+  {"",       false, false, false},   // None
+  {"SHT4x",  true,  false, false},
+  {"SHT3x",  true,  false, false},
+  {"AHT20",  true,  false, false},
+  {"BME280", true,  false, true},
+  {"BMP280", false, false, true},    // temperature and pressure only
+  {"SCD41",  true,  true,  false},
 };
 inline const ClimateInfo& climateInfo(ClimateSensor s) { return CLIMATE_INFO[(int)s]; }
 inline const char* climateSensorName(ClimateSensor s) { return climateInfo(s).name; }   // "" for none
@@ -46,6 +46,7 @@ struct Hardware {
   bool hasClimate() const { return climate != ClimateSensor::None; }
   bool hasHumidity() const { return climateInfo(climate).humidity; }
   bool hasCo2() const { return climateInfo(climate).co2; }
+  bool hasPressure() const { return climateInfo(climate).pressure; }
   // Wakes up at the measurement interval: with a climate sensor, or as a pure battery monitor
   bool measuresPeriodically() const { return hasClimate() || (battery && !reed); }
 };
@@ -55,6 +56,7 @@ struct Climate {
   float temperature = 0;          // °C
   float humidity = -1;            // % relative humidity, -1 = sensor cannot measure it
   int   co2 = -1;                 // ppm, -1 = sensor cannot measure it
+  float pressure = -1;            // hPa, -1 = sensor cannot measure it
 };
 
 Hardware detectHardware();                             // after a reset

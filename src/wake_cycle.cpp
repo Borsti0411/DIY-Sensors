@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC-BY-NC-SA-4.0
 // Copyright (c) 2027 Borsti0411 – https://github.com/Borsti0411/DIY-Sensors
 #include "wake_cycle.h"
+#include "alarms.h"
 
 namespace {
 const int RETRY_FIRST_S = 60;      // if sending failed: retry after 1 min, then doubling
@@ -29,6 +30,12 @@ WakeCycle beginCycle(WakeCause cause, int retryDelayS, const Hardware& hw, const
   // webhooks without heartbeat messages: a plain heartbeat has nothing to say
   if (c.reason == WakeReason::Heartbeat && !s.usesMqtt() && !s.notifyHeartbeat) c.send = false;
   return c;
+}
+
+bool worthSending(const WakeCycle& c, const Hardware& hw, const Settings& s, bool alarmsChanged) {
+  if (!c.send) return false;
+  if (c.reason == WakeReason::Measure && !s.usesMqtt() && hw.hasClimate() && hasAnyLimit(s)) return alarmsChanged;
+  return true;
 }
 
 SleepPlan planSleep(bool delivered, int retryDelayS, bool reportedOpen, const Hardware& hw, const Settings& s) {

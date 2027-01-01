@@ -5,6 +5,7 @@
 // (Telegram, Discord, Pushover, ntfy, or any http(s) URL with a template).
 // Wi-Fi must be connected.
 #pragma once
+#include "alarms.h"
 #include "settings.h"
 
 struct Report {
@@ -17,6 +18,8 @@ struct Report {
   float       temperature = 0;   // °C
   float       humidity = -1;     // %, -1 = the sensor cannot measure humidity
   int         co2 = -1;          // ppm, -1 = the sensor cannot measure CO2
+  float       pressure = -1;     // hPa, -1 = the sensor cannot measure pressure
+  Alarms      alarms;            // limit crossings, see alarms.h
   const char* sensor = "";       // climate sensor type, e.g. "SHT4x"
 };
 

@@ -74,6 +74,7 @@ RTC_DATA_ATTR int     savedChannel = 0;   // 0 = not known yet
 RTC_DATA_ATTR uint8_t savedBssid[6];
 RTC_DATA_ATTR int     bootCount = 0;
 RTC_DATA_ATTR int     retryDelayS = 0;    // > 0 while a failed report is waiting to be resent
+RTC_DATA_ATTR uint8_t alarmState = 0;     // limits crossed at the last delivered report (alarms.h)
 
 Settings settings;
 
@@ -108,6 +109,7 @@ Report makeReport(const Hardware& hw, const char* wake) {
     r.temperature = c.temperature;
     r.humidity = c.humidity;
     r.co2 = c.co2;
+    r.pressure = c.pressure;
   }
   return r;
 }
@@ -301,7 +303,10 @@ void setup() {
            ", temperature: " + (report.hasClimate ? String(report.temperature, 2) : "-") +
            ", battery: " + String(report.batteryMv) + " mV");
 
-  bool delivered = !cycle.send || (connectWifi() && publish(report));
+  report.alarms = evaluateAlarms(report, settings, alarmState);
+  bool send = worthSending(cycle, hw, settings, report.alarms.changed);
+  bool delivered = !send || (connectWifi() && publish(report));
+  if (delivered) alarmState = report.alarms.state;   // not delivered: the change is reported again on retry
 
   // Only after a reset, and only if a PC is connected: stay awake for firmware
   // updates. Normal wake-ups skip this check.

@@ -17,7 +17,8 @@ Batteriebetriebene DIY-Sensoren mit einem Seeed Studio XIAO ESP32C6 und einem kl
 - Kein Ruhestrom über den Reedkontakt (Wechsler, kein Pull-up)
 - Schnelles Wiederverbinden mit dem WLAN (gemerkter Kanal und BSSID, feste IP) für lange Akkulaufzeit
 - Optionale Messung der Akkuspannung, auch allein als Akku-Wächter nutzbar
-- Optionaler Klimasensor (SCD41, SHT4x, SHT3x, AHT20, BME280 oder BMP280) für Temperatur und Luftfeuchte, mit dem SCD41 auch CO₂
+- Optionaler Klimasensor (SCD41, SHT4x, SHT3x, AHT20, BME280 oder BMP280) für Temperatur und Luftfeuchte, mit dem SCD41 auch CO₂, mit BME280 / BMP280 auch Luftdruck
+- Einstellbare obere und untere Grenzwerte für Temperatur, Luftfeuchte, Luftdruck und CO₂ mit Benachrichtigung; °C oder °F
 - Reedkontakt, Klimasensor und Akkumessung werden **automatisch erkannt**
 - Einrichtungsportal: Der Sensor öffnet ein eigenes, passwortgeschütztes WLAN mit einer Webseite (Englisch / Deutsch), auf der du WLAN, MQTT und Topic einträgst und die Verbindung testest – ohne neu zu kompilieren
 - Wartungsmodus: bleibt nach einem Reset wach, solange er am PC hängt, Firmware-Updates gehen also ohne Tastenkombination
@@ -70,6 +71,20 @@ Nach jedem Reset (Einschalten, Taste R, Flashen) prüft der Sensor, was angeschl
 
 Mit Klimasensor – oder nur mit Akkumessung als Akku-Wächter – wacht der ESP zusätzlich im Messintervall auf (standardmäßig 60 Minuten, im Einrichtungsassistenten einstellbar) und sendet Temperatur und Luftfeuchte. Diese Meldungen ersetzen das Lebenszeichen. Ohne Reedkontakt wird kein Aufwecken über den Kontakt eingerichtet. Der Einrichtungsassistent zeigt, was gefunden wurde, mit aktuellen Messwerten; den Reedkontakt live (alle 250 ms aktualisiert), das hilft beim Einstellen des Magnetabstands. Wenn du Hardware hinzufügst oder entfernst, drück danach R.
 
+### Grenzwerte und Einheit
+
+Mit Klimasensor bietet der Schritt **Gerät** im Einrichtungsassistenten zusätzlich:
+
+- **Temperatureinheit** °C oder °F – für Nachrichten, Einrichtungsseite und Grenzwert-Felder. Im JSON steht immer `temp_c`, bei °F zusätzlich `temp_f`.
+- **Grenzwerte für Benachrichtigungen:** je ein unterer und ein oberer Wert für jede Größe, die der Sensor liefert (Temperatur, Luftfeuchte, Luftdruck, CO₂). Leer lassen = keine Grenze.
+
+Ein Alarm beginnt, wenn ein Wert über die obere oder unter die untere Grenze geht, und endet, wenn er mit etwas Abstand wieder im Bereich ist (0,5 °C, 2 %, 1 hPa, 50 ppm). So springt ein Wert, der genau an der Grenze liegt, nicht ständig hin und her:
+
+- **Webhooks:** Sind Grenzwerte gesetzt, kommt bei Messungen nur noch eine Nachricht, wenn eine Grenze überschritten wird – z. B. `⚠️ Bad: Luftfeuchte über 65 % · 🌡 22,4 °C · 💧 71 % · 🔋 3,98 V` – und wieder, wenn alles in Ordnung ist (`🟢 … Luftfeuchte wieder normal`). Kontaktänderungen werden immer gemeldet. Ohne Grenzwerte wird wie bisher jede Messung gesendet.
+- **MQTT:** Jede Messung wird weiter gesendet. Im JSON stehen zusätzlich `alarms` (die gerade überschrittenen Grenzen, z. B. `["humidity_high"]`) und `alarm_changed`.
+
+Schlägt das Senden fehl, wird die Änderung beim nächsten Versuch erneut gesendet, kein Alarm geht verloren.
+
 Der LiPo wird auf der Rückseite an die Pads **BAT+ / BAT−** gelötet. Auf die Polarität achten. Ein kleiner JST-PH-Stecker dazwischen macht es später leicht, den Akku abzuklemmen.
 
 ## Firmware
@@ -109,7 +124,8 @@ Ein Einrichtungsassistent führt dich in sechs Schritten durch: **WLAN** (dein N
 - Oben mit **ENG / DEU** jederzeit die Sprache wechseln, ohne dass Eingaben verloren gehen (Standard ist Englisch; die Wahl wird gespeichert).
 - Jeder Schritt prüft seine Felder, bevor es weitergeht.
 - Die letzte Seite zeigt eine Übersicht mit einem **Ändern**-Link pro Abschnitt. **Verbindung testen** verbindet sich mit deinem WLAN, prüft dann das Ziel und zeigt, was geklappt hat – z. B. „Netz nicht gefunden“, „Passwort falsch“, „MQTT-Login abgelehnt“ oder „Chat nicht gefunden“. Bei MQTT wird nur das Login geprüft, bei Webhooks wird eine Testnachricht gesendet. Während des Tests kann dein Handy kurz die Verbindung zum Einrichtungs-WLAN verlieren; die Seite macht von selbst weiter, sobald es wieder verbunden ist.
-- **Speichern** übernimmt alles und startet den Sensor neu. Gespeicherte Passwörter werden nie angezeigt; lässt man ein Passwortfeld leer, bleibt das Passwort erhalten.
+- Rufst du den Einrichtungsmodus erneut auf, sind alle Felder mit den gespeicherten Werten vorausgefüllt – du änderst nur, was nötig ist.
+- **Speichern** übernimmt alles und startet den Sensor neu. Gespeicherte Passwörter, Tokens und geheime Webhook-Adressen werden nie angezeigt – im Feld steht „unverändert“; lässt du es leer, bleibt der gespeicherte Wert erhalten. Bei Feldern, die leer sein dürfen (WLAN- und MQTT-Passwort, ntfy-Token, Zusatz-Header), gibt es ein Häkchen zum Löschen.
 - Die Seite richtet sich nach dem hellen oder dunklen Modus des Handys.
 
 Der Assistent ist eine einzelne Seite in `portal/index.html`. `tools/embed_portal.py` packt sie vor jedem Build automatisch komprimiert in `src/portal_page.h`.
@@ -149,6 +165,9 @@ Mit Klimasensor bzw. nur mit Klimasensor:
 | `state` / `open` | Kontaktzustand als Text und als Boolean. Fehlt ohne Reedkontakt |
 | `temp_c` / `humidity` / `sensor` | Temperatur in °C, relative Luftfeuchte in % und Sensortyp. Nur mit Klimasensor; `humidity` ist `-1`, wenn der Sensor keine Luftfeuchte misst (BMP280) |
 | `co2_ppm` | CO₂ in ppm, nur mit SCD41 |
+| `pressure_hpa` | Luftdruck in hPa, nur mit BME280 / BMP280 |
+| `temp_f` | Temperatur in °F, nur wenn °F gewählt ist |
+| `alarms` / `alarm_changed` | gerade überschrittene Grenzen (`temp_high`, `temp_low`, `humidity_high`, `pressure_low`, `co2_high`, …) und ob sich das mit dieser Nachricht geändert hat. Nur wenn Grenzwerte gesetzt sind |
 | `bat_mv` | Akkuspannung in mV (`-1` ohne Akkumessung). Beim Laden liegt der Wert etwas höher |
 | `rssi` | WLAN-Signalstärke |
 | `wake` | `reed` (Kontakt geändert), `measure` (Messintervall mit Klimasensor oder Akku-Wächter), `heartbeat` (Timer), `retry` (erneuter Versuch nach Fehlschlag) oder `reset` (Einschalten / Reset-Taste / Flashen) |
@@ -195,6 +214,11 @@ Variablen funktionieren in der URL und in der Vorlage. Die Werte werden passend 
 | `{temp_c}` | `21.53` | Temperatur in °C, `null` ohne Klimasensor |
 | `{humidity}` | `45.2` | relative Luftfeuchte in %, `-1` wenn nicht gemessen |
 | `{co2}` | `852` | CO₂ in ppm, `-1` ohne SCD41 |
+| `{temp}` / `{unit}` | `21.80` / `°C` | Temperatur in der gewählten Einheit und die Einheit |
+| `{temp_f}` | `71.24` | Temperatur in °F, `null` ohne Klimasensor |
+| `{pressure}` | `1013.2` | Luftdruck in hPa, `-1` ohne BME280 / BMP280 |
+| `{alarms}` | `temp_high,co2_high` | gerade überschrittene Grenzen, leer wenn keine |
+| `{alarm_text}` | `Temperatur über 26 °C` | was sich gerade geändert hat, leer wenn nichts |
 | `{sensor}` | `SHT4x` | Typ des Klimasensors, leer ohne |
 | `{message}` | `🔓 Haustür: geöffnet · 🔋 3,98 V` | der komplette Nachrichtentext |
 | `{battery_mv}` | `3981` | Akkuspannung in mV, `-1` ohne Messung |

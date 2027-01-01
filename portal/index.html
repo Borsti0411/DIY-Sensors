@@ -67,6 +67,10 @@ textarea:focus{border-color:var(--accent);background:var(--card)}textarea.bad{bo
 .hwitem .ico{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
 .hwitem.none .ico{background:var(--err-soft);color:var(--err)}
 .hwitem b{display:block;font-size:14px}
+.limits{display:grid;gap:8px;margin-top:4px}
+.limrow,.limhead{display:grid;grid-template-columns:1.4fr 1fr 1fr 38px;gap:8px;align-items:center;font-size:14px}
+.limhead{font-size:12px;color:var(--muted);margin-bottom:-4px}.limrow input{padding:10px 10px;text-align:center}
+.limunit{color:var(--muted);font-size:13px}
 .hwitem.reed span{display:inline}.hwitem.reed .ico{transition:background .15s,color .15s}
 .hwitem.reed.open .ico{background:var(--accent);color:#fff}
 .hwitem.reed .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:#1D9E75;margin-right:6px;vertical-align:1px;animation:pulse 1.2s infinite}
@@ -271,6 +275,21 @@ textarea:focus{border-color:var(--accent);background:var(--card)}textarea.bad{bo
         <label class="f" for="measmin" data-t="measure"></label><input type="number" id="measmin" min="5" max="1440">
         <div class="hint" data-t="measureHint"></div><div class="errtext" data-err="measure"></div>
       </div>
+      <div id="climaterow">
+        <label class="f" data-t="unitLabel"></label>
+        <div class="seg"><button type="button" data-unit="c">°C</button><button type="button" data-unit="f">°F</button></div>
+        <label class="f" data-t="limitsTitle"></label>
+        <div class="limits">
+          <div class="limhead"><span></span><span data-t="limMin"></span><span data-t="limMax"></span><span></span></div>
+          <div class="limrow" id="limtemp"><span data-t="qTemp"></span><input type="text" id="tmin" inputmode="decimal"><input type="text" id="tmax" inputmode="decimal"><span class="limunit" id="tunit">°C</span></div>
+          <div class="limrow" id="limhum"><span data-t="qHum"></span><input type="text" id="hmin" inputmode="decimal"><input type="text" id="hmax" inputmode="decimal"><span class="limunit">%</span></div>
+          <div class="limrow" id="limpress"><span data-t="qPress"></span><input type="text" id="pmin" inputmode="decimal"><input type="text" id="pmax" inputmode="decimal"><span class="limunit">hPa</span></div>
+          <div class="limrow" id="limco2"><span>CO₂</span><input type="text" id="cmin" inputmode="numeric"><input type="text" id="cmax" inputmode="numeric"><span class="limunit">ppm</span></div>
+        </div>
+        <div class="errtext" data-err="lim_temp"></div><div class="errtext" data-err="lim_hum"></div>
+        <div class="errtext" data-err="lim_press"></div><div class="errtext" data-err="lim_co2"></div>
+        <div class="hint" id="limitshint"></div>
+      </div>
       <div id="hbrow">
         <label class="f" for="hb" data-t="heartbeat"></label><input type="number" id="hb" min="1" max="168">
         <div class="hint" data-t="heartbeatHint"></div><div class="errtext" data-err="heartbeat"></div>
@@ -318,6 +337,13 @@ en: {
   detected:"Detected hardware", hwBatteryItem:"Battery measurement", hwNoReading:"no reading – check the wiring", hwReed:"Reed contact", hwOpen:"currently open", hwClosed:"currently closed",
   hwClimate:"{s} climate sensor", hwNoHumidity:"no humidity", hwNone:"No sensor found",
   hwNoneText:"Check the wiring and press R – the sensor looks again after every reset.", hwBattery:"battery {v} V",
+  unitLabel:"Temperature unit", limitsTitle:"Limits for notifications", limMin:"below", limMax:"above",
+  qTemp:"Temperature", qHum:"Humidity", qPress:"Pressure",
+  limitsHintHook:"Leave empty for no limit. With limits set, a measurement only sends a message when a value goes past a limit – and again when it is back in range.",
+  limitsHintMqtt:"Leave empty for no limit. Every measurement is still sent; the JSON also lists the limits currently exceeded (alarms).",
+  e_lim_temp:"Numbers from {lo} to {hi} {u}, lower limit below upper.", e_lim_hum:"Numbers from 0 to 100 %, lower limit below upper.",
+  e_lim_press:"Numbers from 300 to 1100 hPa, lower limit below upper.", e_lim_co2:"Numbers from 0 to 40000 ppm, lower limit below upper.",
+  limitsSum:"Limits: {l}", hwPressure:"{p} hPa",
   measure:"Measurement interval (minutes)", measureHint:"How often the values are measured and sent (5–1440). Also serves as heartbeat.",
   every_min:"measurement every {m} min",
   welcomeText:"This assistant connects the sensor to your Wi-Fi and chooses where it reports to: an MQTT broker, Telegram, Discord or your own webhook. It takes about two minutes.",
@@ -391,6 +417,13 @@ de: {
   detected:"Erkannte Hardware", hwBatteryItem:"Akkumessung", hwNoReading:"kein Messwert – Verkabelung prüfen", hwReed:"Reedkontakt", hwOpen:"gerade offen", hwClosed:"gerade geschlossen",
   hwClimate:"Klimasensor {s}", hwNoHumidity:"keine Luftfeuchte", hwNone:"Kein Sensor gefunden",
   hwNoneText:"Prüfe die Verkabelung und drücke R – der Sensor sucht nach jedem Reset erneut.", hwBattery:"Akku {v} V",
+  unitLabel:"Temperatureinheit", limitsTitle:"Grenzwerte für Benachrichtigungen", limMin:"unter", limMax:"über",
+  qTemp:"Temperatur", qHum:"Luftfeuchte", qPress:"Luftdruck",
+  limitsHintHook:"Leer lassen = keine Grenze. Sind Grenzwerte gesetzt, kommt bei Messungen nur noch eine Nachricht, wenn ein Wert eine Grenze über- oder unterschreitet – und wieder, wenn er im Bereich ist.",
+  limitsHintMqtt:"Leer lassen = keine Grenze. Jede Messung wird weiter gesendet; im JSON stehen zusätzlich die gerade überschrittenen Grenzen (alarms).",
+  e_lim_temp:"Zahlen von {lo} bis {hi} {u}, untere Grenze unter der oberen.", e_lim_hum:"Zahlen von 0 bis 100 %, untere Grenze unter der oberen.",
+  e_lim_press:"Zahlen von 300 bis 1100 hPa, untere Grenze unter der oberen.", e_lim_co2:"Zahlen von 0 bis 40000 ppm, untere Grenze unter der oberen.",
+  limitsSum:"Grenzwerte: {l}", hwPressure:"{p} hPa",
   measure:"Messintervall (Minuten)", measureHint:"So oft werden die Werte gemessen und gesendet (5–1440). Gilt auch als Lebenszeichen.",
   every_min:"Messung alle {m} min",
   welcomeText:"Dieser Assistent verbindet den Sensor mit deinem WLAN und legt fest, wohin er meldet: an einen MQTT-Broker, an Telegram, Discord oder einen eigenen Webhook. Das dauert etwa zwei Minuten.",
@@ -465,15 +498,17 @@ const STEPS = ["welcome","wifi","ip","output","device","security","summary","don
 const ERR_STEP = {ssid:"wifi",wifi_password:"wifi",ip:"ip",gateway:"ip",subnet:"ip",server:"output",port:"output",
                   topic:"output",tg_token:"output",tg_chat:"output",wh_url:"output",dc_url:"output",po_token:"output",
                   po_user:"output",ntfy_server:"output",ntfy_topic:"output",wh_header:"output",wh_body:"output",
-                  name:"device",heartbeat:"device",measure:"device",ap_password:"security"};
+                  name:"device",heartbeat:"device",measure:"device",ap_password:"security",
+                  lim_temp:"device",lim_hum:"device",lim_press:"device",lim_co2:"device"};
 const ERR_FIELD = {ssid:"ssid",wifi_password:"pass",ip:"ip",gateway:"gw",subnet:"mask",server:"mqhost",port:"mqport",
                    topic:"topic",tg_token:"tgtoken",tg_chat:"tgchat",wh_url:"whurl",dc_url:"dcurl",po_token:"potoken",
                    po_user:"pouser",ntfy_server:"ntfysrv",ntfy_topic:"ntfytopic",wh_header:"whheader",wh_body:"whbody",
-                   name:"name",heartbeat:"hb",measure:"measmin",ap_password:"appass"};
+                   name:"name",heartbeat:"hb",measure:"measmin",ap_password:"appass",
+                   lim_temp:"tmin",lim_hum:"hmin",lim_press:"pmin",lim_co2:"cmin"};
 const SERVICE_NAME = {telegram:"Telegram", discord:"Discord", pushover:"Pushover", ntfy:"ntfy", custom:"Webhook"};
 const SECRET_FIELDS = {tgtoken:"telegramTokenSet", dcurl:"discordUrlSet", potoken:"pushoverTokenSet", pouser:"pushoverUserSet",
                        ntfytopic:"ntfyTopicSet", ntfytoken:"ntfyTokenSet", whurl:"customUrlSet", whheader:"customHeaderSet"};
-const VARS = ["device","state","state_text","open","temp_c","humidity","co2","sensor","message","battery_mv","battery_v","rssi","wake","boot"];
+const VARS = ["device","state","state_text","open","temp","unit","temp_c","temp_f","humidity","pressure","co2","sensor","alarms","alarm_text","message","battery_mv","battery_v","rssi","wake","boot"];
 const EXAMPLES = {
   json: '{\n  "sensor": "{device}",\n  "state": "{state}",\n  "text": "{message}",\n  "battery": {battery_v}\n}',
   form: 'sensor={device}&state={state}&battery={battery_v}',
@@ -523,8 +558,9 @@ function renderHardware() {
   if (hw.reed) items.push(item(ICON_DOOR, t("hwReed"), `<span class="live"></span><span id="reedstate">${t(hw.open ? "hwOpen" : "hwClosed")}</span>`, hw.open ? "reed open" : "reed"));
   if (hw.climate) {
     const measured = hw.temp !== null && hw.temp !== undefined;
-    let detail = measured ? fmt(hw.temp, 1) + " °C" : t("hwNoReading");
+    let detail = measured ? fmt(cToUnit(hw.temp), 1) + " " + unitSign() : t("hwNoReading");
     if (measured) detail += hw.humidity >= 0 ? " · " + fmt(hw.humidity, 0) + " %" : " · " + t("hwNoHumidity");
+    if (measured && hw.pressure > 0) detail += " · " + t("hwPressure", {p: hw.pressure});
     if (measured && hw.co2 > 0) detail += " · " + hw.co2 + " ppm CO₂";
     items.push(item(ICON_TEMP, t("hwClimate", {s: esc(hw.climate)}), detail));
   }
@@ -552,6 +588,56 @@ async function pollContact() {
     }
   }
   setTimeout(pollContact, 250);
+}
+
+// ---- temperature unit and limits (stored in °C, shown in the chosen unit) ----
+let unit = "c";
+const num = v => { const x = parseFloat(String(v).trim().replace(",", ".")); return isNaN(x) ? null : x; };
+const round1 = x => String(Math.round(x * 10) / 10);
+const cToUnit = c => unit === "f" ? c * 9 / 5 + 32 : c;
+const unitToC = x => unit === "f" ? (x - 32) * 5 / 9 : x;
+const unitSign = () => unit === "f" ? "°F" : "°C";
+function setUnit(u) {
+  const celsius = ["tmin", "tmax"].map(id => { const x = num($(id).value); return x === null ? null : unitToC(x); });
+  unit = u;                                    // keep the entered limits, shown in the new unit
+  ["tmin", "tmax"].forEach((id, i) => { if (celsius[i] !== null) $(id).value = round1(cToUnit(celsius[i])); });
+  document.querySelectorAll("[data-unit]").forEach(b => b.classList.toggle("on", b.dataset.unit === u));
+  $("tunit").textContent = unitSign();
+  LIMITS.forEach(([code, a, b]) => {           // old errors referred to the other unit
+    const el = document.querySelector(`[data-err="${code}"]`); if (el) el.textContent = "";
+    $(a).classList.remove("bad"); $(b).classList.remove("bad");
+  });
+  renderHardware();
+}
+const LIMITS = [["lim_temp", "tmin", "tmax", -40, 125, true], ["lim_hum", "hmin", "hmax", 0, 100], ["lim_press", "pmin", "pmax", 300, 1100], ["lim_co2", "cmin", "cmax", 0, 40000]];
+function checkLimits(e) {
+  for (const [code, a, b, lo, hi, isTemp] of LIMITS) {
+    if ($(a).closest(".limrow").hidden || $("climaterow").hidden) continue;
+    const bad = id => { const v = $(id).value.trim(); if (!v) return false; const x = num(v);
+      if (x === null || !/^-?[0-9]*[.,]?[0-9]*$/.test(v)) return true; const c = isTemp ? unitToC(x) : x; return c < lo - 0.05 || c > hi + 0.05; };
+    const x = num($(a).value), y = num($(b).value);
+    if (bad(a) || bad(b) || (x !== null && y !== null && x >= y)) e.push(code);
+  }
+}
+function limitValue(id, isTemp) {              // what is sent: °C with a decimal point
+  const x = num($(id).value);
+  if (x === null) return "";
+  return isTemp ? round1(unitToC(x)) : String(x);
+}
+function limitsSummary() {
+  if ($("climaterow").hidden) return "";
+  const parts = [];
+  const range = (label, a, b, u) => {
+    const x = $(a).value.trim(), y = $(b).value.trim();
+    if (x && y) parts.push(`${label} ${esc(x)}–${esc(y)} ${u}`);
+    else if (x) parts.push(`${label} ≥ ${esc(x)} ${u}`);
+    else if (y) parts.push(`${label} ≤ ${esc(y)} ${u}`);
+  };
+  range("🌡", "tmin", "tmax", unitSign());
+  if (!$("limhum").hidden) range("💧", "hmin", "hmax", "%");
+  if (!$("limpress").hidden) range("⏲", "pmin", "pmax", "hPa");
+  if (!$("limco2").hidden) range("CO₂", "cmin", "cmax", "ppm");
+  return parts.length ? t("limitsSum", {l: parts.join(" · ")}) : "";
 }
 
 function renderNets() {
@@ -620,6 +706,9 @@ function updateOutput() {
   const climate = !!hw.periodic;   // the sensor says whether it measures at an interval
   // with periodic measurements every report is a sign of life, so the heartbeat settings go away
   $("measrow").hidden = !climate;
+  $("climaterow").hidden = !hw.climate;
+  $("limhum").hidden = !hw.hasHumidity; $("limpress").hidden = !hw.hasPressure; $("limco2").hidden = !hw.hasCo2;
+  $("limitshint").textContent = t(hook ? "limitsHintHook" : "limitsHintMqtt");
   $("whheartrow").hidden = !hook || climate; $("whhearthint").hidden = !hook || climate;
   $("hbrow").hidden = climate || (hook && !$("whheart").checked);
 }
@@ -636,6 +725,8 @@ function formData() {
   f.set("output", output); f.set("service", service);
   ["tgtoken","tgchat","dcurl","potoken","pouser","ntfysrv","ntfytopic","ntfytoken","whurl","whheader"].forEach(id => f.set(id, $(id).value.trim()));
   f.set("measmin", $("measmin").value.trim());
+  f.set("unit", unit);
+  for (const [, a, b, , , isTemp] of LIMITS) { f.set(a, limitValue(a, isTemp)); f.set(b, limitValue(b, isTemp)); }
   f.set("whmethod", $("whmethod").value); f.set("whtype", $("whtype").value); f.set("whbody", $("whbody").value);
   if ($("clearntfytoken").checked) f.set("clearntfytoken", "1");
   if ($("clearwhheader").checked) f.set("clearwhheader", "1");
@@ -686,6 +777,7 @@ function checkStep(name) {
     if (!(n.length >= 1 && n.length <= 32)) e.push("name");
     const h = +v("hb"); if (!$("hbrow").hidden && !(h >= 1 && h <= 168)) e.push("heartbeat");
     const mm = +v("measmin"); if (!$("measrow").hidden && !(mm >= 5 && mm <= 1440)) e.push("measure");
+    checkLimits(e);
   }
   if (name === "security") { const a = $("appass").value; if (a && (a.length < 8 || a.length > 63)) e.push("ap_password"); }
   return e;
@@ -695,7 +787,8 @@ function showErrors(codes) {
   document.querySelectorAll(".bad").forEach(el => el.classList.remove("bad"));
   codes.forEach(c => {
     const el = document.querySelector(`[data-err="${c}"]`);
-    if (el) el.textContent = t(c === "name" ? "e_name_any" : "e_" + c);
+    const range = c === "lim_temp" ? {lo: "−40", hi: unit === "f" ? "257" : "125", u: unitSign()} : {};   // in the chosen unit
+    if (el) el.textContent = t(c === "name" ? "e_name_any" : "e_" + c, range);
     if (ERR_FIELD[c]) $(ERR_FIELD[c]).classList.add("bad");
   });
 }
@@ -718,7 +811,8 @@ function summary() {
            service === "custom" ? " · " + esc($("whmethod").value) + (v => v ? " " + esc(hostOf(v)) : "")($("whurl").value.trim()) : ""), "output")) +
     li("sDevice", esc($("name").value) + "<br><span class='k'>" +
        (!$("measrow").hidden ? t("every_min", {m: esc($("measmin").value)}) :
-        $("hbrow").hidden ? t("heartbeatOff") : t("every", {h: esc($("hb").value)})) + "</span>", "device") +
+        $("hbrow").hidden ? t("heartbeatOff") : t("every", {h: esc($("hb").value)})) +
+       (limitsSummary() ? "<br>" + limitsSummary() : "") + "</span>", "device") +
     li("sSec", esc(state.apName || "") + " · " + ($("appass").value ? t("newPw") : t("keepPw")), "security");
   document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(STEPS.indexOf(b.dataset.go)));
 }
@@ -818,6 +912,11 @@ $("next").onclick = () => {
 $("back").onclick = () => STEPS[step] === "summary" ? runTest() : go(step - 1);
 document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
 document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+document.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => setUnit(b.dataset.unit));
+// typing in a limit field clears its old error
+LIMITS.forEach(([code, a, b]) => [a, b].forEach(id => $(id).addEventListener("input", () => {
+  document.querySelector(`[data-err="${code}"]`).textContent = ""; $(a).classList.remove("bad"); $(b).classList.remove("bad");
+})));
 document.querySelectorAll("[data-output]").forEach(b => b.onclick = () => setOutput(b.dataset.output));
 $("service").onchange = () => setService($("service").value);
 $("whmethod").onchange = updateOutput;
@@ -850,6 +949,12 @@ $("ssid").oninput = renderNets;
   $("whtype").value = ["json","form","text"].includes(state.customType) ? state.customType : "json";
   $("whbody").value = state.customBody || "";
   $("measmin").value = state.measureMinutes || 60;
+  unit = state.tempUnit === "f" ? "f" : "c";
+  const showC = v => { const x = num(v ?? ""); return x === null ? "" : round1(cToUnit(x)); };
+  $("tmin").value = showC(state.tempMin); $("tmax").value = showC(state.tempMax);
+  [["hmin", "humMin"], ["hmax", "humMax"], ["pmin", "pressMin"], ["pmax", "pressMax"], ["cmin", "co2Min"], ["cmax", "co2Max"]]
+    .forEach(([id, k]) => $(id).value = state[k] || "");
+  setUnit(unit);
   $("clearntfytokenrow").hidden = !state.ntfyTokenSet; $("clearwhheaderrow").hidden = !state.customHeaderSet;
   setMode(state.ip ? "static" : "dhcp");
   applyTexts(); go(0); loadNets(false); pollContact();

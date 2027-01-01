@@ -268,6 +268,22 @@ Climate readBosch(uint8_t address, bool withHumidity) {
   } else {
     c.humidity = -1;                                                 // BMP280 has no humidity sensor
   }
+  // pressure, 64-bit integer formula from the datasheet
+  uint16_t P1 = u16(6);
+  int64_t P2 = s16(8), P3 = s16(10), P4 = s16(12), P5 = s16(14), P6 = s16(16), P7 = s16(18), P8 = s16(20), P9 = s16(22);
+  int32_t adcP = ((int32_t)d[0] << 12) | ((int32_t)d[1] << 4) | (d[2] >> 4);
+  int64_t p1 = (int64_t)tFine - 128000;
+  int64_t p2 = p1 * p1 * P6 + ((p1 * P5) << 17) + (P4 << 35);
+  p1 = ((p1 * p1 * P3) >> 8) + ((p1 * P2) << 12);
+  p1 = ((((int64_t)1) << 47) + p1) * P1 >> 33;
+  if (p1 != 0) {
+    int64_t p = 1048576 - adcP;
+    p = (((p << 31) - p2) * 3125) / p1;
+    int64_t q1 = (P9 * (p >> 13) * (p >> 13)) >> 25;
+    int64_t q2 = (P8 * p) >> 19;
+    p = ((p + q1 + q2) >> 8) + (P7 << 4);                          // Pa * 256
+    c.pressure = p / 25600.0f;                                       // hPa
+  }
   c.ok = true;
   return c;
 }
@@ -398,6 +414,7 @@ Climate readClimate(const Hardware& hw) {
   i2cEnd();
   if (!hw.hasHumidity()) c.humidity = -1;
   if (!hw.hasCo2()) c.co2 = -1;
+  if (!hw.hasPressure()) c.pressure = -1;
   return c;
 }
 

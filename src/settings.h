@@ -45,6 +45,11 @@ struct Settings {
   uint16_t heartbeatHours = 6;
   uint16_t measureMinutes = 60;      // climate sensor or battery only: measurement interval
 
+  // Climate sensor
+  String   tempUnit = "c";           // "c" or "f": messages and setup page
+  // Limits for notifications, as text, "" = no limit. Temperatures always in °C.
+  String   tempMin, tempMax, humMin, humMax, pressMin, pressMax, co2Min, co2Max;
+
 
   // Setup portal
   String   portalPassword = "diysensor";   // WPA2 password of the setup access point (min. 8 chars)

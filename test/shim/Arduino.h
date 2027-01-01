@@ -26,6 +26,7 @@ class String {
   void trim() { auto b = s.find_first_not_of(" \t\r\n"); auto e = s.find_last_not_of(" \t\r\n");
                 s = b == std::string::npos ? "" : s.substr(b, e - b + 1); }
   long toInt() const { return atol(s.c_str()); }
+  float toFloat() const { return (float)atof(s.c_str()); }
   int indexOf(char c, int from) const { auto p = s.find(c, from); return p == std::string::npos ? -1 : (int)p; }
   int indexOf(char c) const { auto p = s.find(c); return p == std::string::npos ? -1 : (int)p; }
   int indexOf(const String& x) const { auto p = s.find(x.s); return p == std::string::npos ? -1 : (int)p; }

@@ -1,4 +1,5 @@
 #include "../src/wake_cycle.cpp"
+#include "../src/alarms.cpp"
 #include <iostream>
 #include <cassert>
 int fails = 0;

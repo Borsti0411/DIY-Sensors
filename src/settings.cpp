@@ -13,6 +13,7 @@ const char* const OUTPUTS[]   = {"mqtt", "webhook", nullptr};
 const char* const SERVICES[]  = {"telegram", "discord", "pushover", "ntfy", "custom", nullptr};
 const char* const METHODS[]   = {"POST", "PUT", "GET", nullptr};
 const char* const TYPES[]     = {"json", "form", "text", nullptr};
+const char* const UNITS[]     = {"c", "f", nullptr};
 }
 
 //                  NVS          form          state                kind         group
@@ -47,6 +48,15 @@ const SettingField SETTING_FIELDS[] = {
   {"topic",     "topic",     "topic",            K::Text,     G::Mqtt,     &Settings::mqttTopic},
   {"hb",        "hb",        "heartbeat",                     G::Common,   &Settings::heartbeatHours, 1, 168},
   {"measmin",   "measmin",   "measureMinutes",                G::Common,   &Settings::measureMinutes, 5, 1440},
+  {"unit",      "unit",      "tempUnit",         K::Choice,   G::Common,   &Settings::tempUnit, UNITS},
+  {"tmin",      "tmin",      "tempMin",          K::Text,     G::Common,   &Settings::tempMin},    // °C
+  {"tmax",      "tmax",      "tempMax",          K::Text,     G::Common,   &Settings::tempMax},
+  {"hmin",      "hmin",      "humMin",           K::Text,     G::Common,   &Settings::humMin},     // %
+  {"hmax",      "hmax",      "humMax",           K::Text,     G::Common,   &Settings::humMax},
+  {"pmin",      "pmin",      "pressMin",         K::Text,     G::Common,   &Settings::pressMin},   // hPa
+  {"pmax",      "pmax",      "pressMax",         K::Text,     G::Common,   &Settings::pressMax},
+  {"cmin",      "cmin",      "co2Min",           K::Text,     G::Common,   &Settings::co2Min},     // ppm
+  {"cmax",      "cmax",      "co2Max",           K::Text,     G::Common,   &Settings::co2Max},
   // the setup Wi-Fi password is checked separately in the portal
   {"appass",    nullptr,     nullptr,            K::Password, G::Internal, &Settings::portalPassword},
 };
