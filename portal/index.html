@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
+<!-- Copyright (c) 2027 Borsti0411 – https://github.com/Borsti0411/DIY-Sensors -->
+<!-- Setup wizard served by the sensor. Edit this file; the build embeds it into src/portal_page.h. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Window sensor setup</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--text:#1d2430;--muted:#687385;--line:#dde2ea;--accent:#1f6feb;--accent-soft:#e7f0fe;
+--ok:#1a7f37;--ok-soft:#e4f4e8;--err:#c4302b;--err-soft:#fcebea;--radius:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#18202b;--text:#e7ecf3;--muted:#98a3b3;--line:#2a3442;
+--accent:#4c8dff;--accent-soft:#1b2a44;--ok:#4cc46b;--ok-soft:#15301f;--err:#ff6b63;--err-soft:#3a1c1b}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
+-webkit-font-smoothing:antialiased}
+.wrap{max-width:480px;margin:0 auto;padding:16px 16px 32px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center}
+.lang{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.lang button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:650;padding:6px 10px;border-radius:7px;cursor:pointer}
+.lang button.on{background:var(--accent);color:#fff}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.progress div{height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+.stepinfo{font-size:13px;color:var(--muted);margin-bottom:12px}
+.card{background:var(--card);border-radius:var(--radius);padding:22px 18px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04)}
+h1{font-size:22px;margin:0 0 6px;line-height:1.25}
+.lead{color:var(--muted);font-size:15px;margin:0 0 18px;line-height:1.5}
+label.f{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
+input[type=text],input[type=password],input[type=number]{width:100%;padding:13px 14px;font:inherit;font-size:16px;color:var(--text);
+background:var(--bg);border:1.5px solid transparent;border-radius:10px;outline:none;transition:border-color .15s}
+input:focus{border-color:var(--accent);background:var(--card)}
+input.bad{border-color:var(--err)}
+.hint{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
+.errtext{font-size:13px;color:var(--err);margin-top:6px}
+.pw{position:relative}.pw input{padding-right:48px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);padding:8px;cursor:pointer}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:10px;color:var(--muted)}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.nets{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.net{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);
+font:inherit;font-size:15px;color:var(--text);text-align:left;cursor:pointer;width:100%}
+.net.sel{border-color:var(--accent);background:var(--accent-soft)}
+.net .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.net svg{flex:none;color:var(--muted)}.net.sel svg{color:var(--accent)}
+.linkbtn{border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;padding:10px 0;cursor:pointer}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:10px;padding:4px;margin-top:4px}
+.seg button{border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--muted);padding:10px;border-radius:8px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.row2{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.seg3{grid-template-columns:1fr 1fr 1fr}
+.sel{width:100%;padding:13px 40px 13px 14px;font:inherit;font-size:16px;color:var(--text);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;border:1.5px solid transparent;border-radius:10px;-webkit-appearance:none;appearance:none;outline:none}
+.sel:focus{border-color:var(--accent)}
+textarea{width:100%;padding:12px 14px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--text);background:var(--bg);border:1.5px solid transparent;border-radius:10px;outline:none;resize:vertical}
+textarea:focus{border-color:var(--accent);background:var(--card)}textarea.bad{border-color:var(--err)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--accent);font:12.5px ui-monospace,Menlo,Consolas,monospace;padding:6px 9px;border-radius:8px;cursor:pointer}
+.preview{margin:0;padding:12px 14px;background:var(--bg);border-radius:10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:var(--muted)}
+.preview b{color:var(--text);font-weight:600}
+.rowm{grid-template-columns:1fr 1fr}
+.hwlist{display:flex;flex-direction:column;gap:6px}
+.hwitem{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg);border-radius:10px;font-size:14px}
+.hwitem .ico{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.hwitem.none .ico{background:var(--err-soft);color:var(--err)}
+.hwitem b{display:block;font-size:14px}
+.hwitem.reed span{display:inline}.hwitem.reed .ico{transition:background .15s,color .15s}
+.hwitem.reed.open .ico{background:var(--accent);color:#fff}
+.hwitem.reed .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:#1D9E75;margin-right:6px;vertical-align:1px;animation:pulse 1.2s infinite}
+.hwitem.reed .live.off{background:var(--muted);animation:none}
+@keyframes pulse{50%{opacity:.35}}.hwitem span{color:var(--muted);font-size:13px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.choice{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
+.choice b{font-size:16px}.choice span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.choice.on{border-color:var(--accent);background:var(--accent-soft)}
+.howto{font-size:13px;color:var(--muted);line-height:1.5;margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px}
+.howto b{color:var(--text)}
+.nav{display:flex;gap:10px;margin-top:22px}
+.nav.stack{flex-direction:column}
+.btn{flex:1;padding:14px;font:inherit;font-size:16px;font-weight:650;border-radius:12px;border:0;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.ghost{background:var(--bg);color:var(--text)}
+.btn:disabled{opacity:.6;cursor:default}
+.sum{margin:0;padding:0;list-style:none}
+.sum li{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sum li:last-child{border-bottom:0}
+.sum .k{font-size:13px;color:var(--muted)}.sum .v{font-size:15px;word-break:break-word}
+.sum .edit{margin-left:auto;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:4px}
+.result{border-radius:12px;padding:4px 14px;margin-top:16px;background:var(--bg)}
+.res{display:flex;gap:12px;align-items:flex-start;padding:12px 0}
+.res+.res{border-top:1px solid var(--line)}
+.dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px;font-weight:700}
+.dot.ok{background:var(--ok)}.dot.err{background:var(--err)}.dot.wait{background:var(--line)}
+.res b{display:block;font-size:15px}.res span{font-size:13px;color:var(--muted)}
+.spin{width:16px;height:16px;border:2.5px solid var(--muted);border-top-color:transparent;border-radius:50%;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.banner{border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:14px;line-height:1.45}
+.banner.err{background:var(--err-soft);color:var(--err)}.banner.info{background:var(--accent-soft)}
+.done{text-align:center;padding:16px 0}
+.done .big{width:72px;height:72px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;margin:0 auto 16px}
+.welcome-ico{width:64px;height:64px;border-radius:18px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:16px}
+.langpick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}
+.langpick button{padding:14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font:inherit;font-size:15px;font-weight:600;color:var(--text);cursor:pointer}
+.langpick button.on{border-color:var(--accent);background:var(--accent-soft)}
+.step{display:none}.step.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 12h16"/></svg></div><span data-t="brand"></span></div>
+    <div class="lang"><button data-lang="en">ENG</button><button data-lang="de">DEU</button></div>
+  </header>
+  <div id="bar"><div class="progress"><div id="prog"></div></div><div class="stepinfo" id="stepinfo"></div></div>
+
+  <div class="card">
+    <!-- 0 Welcome -->
+    <section class="step" data-step="welcome">
+      <div class="welcome-ico"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></svg></div>
+      <h1 data-t="welcomeTitle"></h1>
+      <p class="lead" data-t="welcomeText"></p>
+      <label class="f" data-t="detected"></label>
+      <div class="hwlist" id="hwlist"></div>
+      <label class="f" data-t="language"></label>
+      <div class="langpick"><button data-lang="en">English</button><button data-lang="de">Deutsch</button></div>
+    </section>
+
+    <!-- 1 Wi-Fi -->
+    <section class="step" data-step="wifi">
+      <h1 data-t="wifiTitle"></h1>
+      <p class="lead" data-t="wifiText"></p>
+      <div class="nets" id="nets"></div>
+      <button class="linkbtn" id="rescan" type="button" data-t="rescan"></button>
+      <label class="f" for="ssid" data-t="ssid"></label>
+      <input type="text" id="ssid" autocomplete="off" autocapitalize="none">
+      <div class="errtext" data-err="ssid"></div>
+      <label class="f" for="pass" data-t="password"></label>
+      <div class="pw"><input type="password" id="pass" autocomplete="new-password"><button type="button" data-eye="pass" aria-label="show"></button></div>
+      <div class="errtext" data-err="wifi_password"></div>
+      <label class="check" id="clearpassrow"><input type="checkbox" id="clearpass"><span data-t="removePassword"></span></label>
+    </section>
+
+    <!-- 2 IP address -->
+    <section class="step" data-step="ip">
+      <h1 data-t="ipTitle"></h1>
+      <p class="lead" data-t="ipText"></p>
+      <div class="seg"><button type="button" data-mode="dhcp" data-t="dhcp"></button><button type="button" data-mode="static" data-t="static"></button></div>
+      <div id="staticfields">
+        <label class="f" for="ip" data-t="staticIp"></label><input type="text" id="ip" inputmode="decimal" placeholder="192.168.1.200">
+        <div class="errtext" data-err="ip"></div>
+        <label class="f" for="gw" data-t="gateway"></label><input type="text" id="gw" inputmode="decimal" placeholder="192.168.1.1">
+        <div class="errtext" data-err="gateway"></div>
+        <label class="f" for="mask" data-t="subnet"></label><input type="text" id="mask" inputmode="decimal">
+        <div class="errtext" data-err="subnet"></div>
+      </div>
+      <div class="hint" id="dhcphint" data-t="dhcpHint"></div>
+    </section>
+
+    <!-- 3 Destination: MQTT or webhook -->
+    <section class="step" data-step="output">
+      <h1 data-t="outTitle"></h1>
+      <p class="lead" data-t="outText"></p>
+      <div class="choices">
+        <button type="button" class="choice" data-output="mqtt"><b>MQTT</b><span data-t="mqttSub"></span></button>
+        <button type="button" class="choice" data-output="webhook"><b>Webhook</b><span data-t="webhookSub"></span></button>
+      </div>
+
+      <div id="mqttfields">
+        <div class="row2">
+          <div><label class="f" for="mqhost" data-t="server"></label><input type="text" id="mqhost" autocapitalize="none" placeholder="192.168.1.10"></div>
+          <div><label class="f" for="mqport" data-t="port"></label><input type="number" id="mqport" min="1" max="65535"></div>
+        </div>
+        <div class="errtext" data-err="server"></div><div class="errtext" data-err="port"></div>
+        <label class="f" for="mquser" data-t="user"></label><input type="text" id="mquser" autocapitalize="none">
+        <div class="hint" data-t="userHint"></div>
+        <label class="f" for="mqpass" data-t="password"></label>
+        <div class="pw"><input type="password" id="mqpass" autocomplete="new-password"><button type="button" data-eye="mqpass" aria-label="show"></button></div>
+        <label class="check" id="clearmqpassrow"><input type="checkbox" id="clearmqpass"><span data-t="removePassword"></span></label>
+        <label class="f" for="topic" data-t="topic"></label><input type="text" id="topic" autocapitalize="none" placeholder="contacts/front-door">
+        <div class="hint" data-t="topicHint"></div><div class="errtext" data-err="topic"></div>
+      </div>
+
+      <div id="webhookfields">
+        <label class="f" for="service" data-t="service"></label>
+        <select id="service" class="sel">
+          <option value="telegram">Telegram</option><option value="discord">Discord</option>
+          <option value="pushover">Pushover</option><option value="ntfy">ntfy</option>
+          <option value="custom" data-t="custom"></option>
+        </select>
+
+        <div class="svc" data-svc="telegram">
+          <label class="f" for="tgtoken" data-t="tgToken"></label>
+          <div class="pw"><input type="password" id="tgtoken" autocomplete="off" autocapitalize="none"><button type="button" data-eye="tgtoken" aria-label="show"></button></div>
+          <div class="errtext" data-err="tg_token"></div>
+          <label class="f" for="tgchat" data-t="tgChat"></label><input type="text" id="tgchat" autocapitalize="none" placeholder="123456789">
+          <div class="errtext" data-err="tg_chat"></div>
+          <div class="howto" data-t="tgHowto"></div>
+        </div>
+
+        <div class="svc" data-svc="discord">
+          <label class="f" for="dcurl" data-t="whUrl"></label>
+          <div class="pw"><input type="password" id="dcurl" autocomplete="off" autocapitalize="none"><button type="button" data-eye="dcurl" aria-label="show"></button></div>
+          <div class="errtext" data-err="dc_url"></div>
+          <div class="howto" data-t="discordHowto"></div>
+        </div>
+
+        <div class="svc" data-svc="pushover">
+          <label class="f" for="potoken" data-t="poToken"></label>
+          <div class="pw"><input type="password" id="potoken" autocomplete="off" autocapitalize="none"><button type="button" data-eye="potoken" aria-label="show"></button></div>
+          <div class="errtext" data-err="po_token"></div>
+          <label class="f" for="pouser" data-t="poUser"></label>
+          <div class="pw"><input type="password" id="pouser" autocomplete="off" autocapitalize="none"><button type="button" data-eye="pouser" aria-label="show"></button></div>
+          <div class="errtext" data-err="po_user"></div>
+          <div class="howto" data-t="poHowto"></div>
+        </div>
+
+        <div class="svc" data-svc="ntfy">
+          <label class="f" for="ntfysrv" data-t="ntfyServer"></label><input type="text" id="ntfysrv" autocapitalize="none" inputmode="url">
+          <div class="errtext" data-err="ntfy_server"></div>
+          <label class="f" for="ntfytopic" data-t="ntfyTopic"></label>
+          <div class="pw"><input type="password" id="ntfytopic" autocomplete="off" autocapitalize="none"><button type="button" data-eye="ntfytopic" aria-label="show"></button></div>
+          <div class="errtext" data-err="ntfy_topic"></div>
+          <label class="f" for="ntfytoken" data-t="ntfyToken"></label>
+          <div class="pw"><input type="password" id="ntfytoken" autocomplete="off" autocapitalize="none" placeholder="tk_…"><button type="button" data-eye="ntfytoken" aria-label="show"></button></div>
+          <label class="check" id="clearntfytokenrow"><input type="checkbox" id="clearntfytoken"><span data-t="removeToken"></span></label>
+          <div class="howto" data-t="ntfyHowto"></div>
+        </div>
+
+        <div class="svc" data-svc="custom">
+          <div class="row2 rowm">
+            <div><label class="f" for="whmethod" data-t="method"></label>
+              <select id="whmethod" class="sel"><option>POST</option><option>PUT</option><option>GET</option></select></div>
+            <div id="whtyperow"><label class="f" for="whtype" data-t="format"></label>
+              <select id="whtype" class="sel"><option value="json">JSON</option><option value="form" data-t="formOpt"></option><option value="text" data-t="textOpt"></option></select></div>
+          </div>
+          <label class="f" for="whurl" data-t="whUrl"></label>
+          <div class="pw"><input type="password" id="whurl" autocomplete="off" autocapitalize="none" placeholder="https://example.com/hook?state={state}"><button type="button" data-eye="whurl" aria-label="show"></button></div>
+          <div class="errtext" data-err="wh_url"></div>
+          <label class="f" for="whheader" data-t="header"></label>
+          <div class="pw"><input type="password" id="whheader" autocomplete="off" autocapitalize="none" placeholder="Authorization: Bearer …"><button type="button" data-eye="whheader" aria-label="show"></button></div>
+          <div class="hint" data-t="headerHint"></div><div class="errtext" data-err="wh_header"></div>
+          <label class="check" id="clearwhheaderrow"><input type="checkbox" id="clearwhheader"><span data-t="removeHeader"></span></label>
+          <div id="whbodyrow">
+            <label class="f" for="whbody" data-t="body"></label>
+            <textarea id="whbody" rows="8" spellcheck="false" autocapitalize="none"></textarea>
+            <div class="hint" data-t="bodyHint"></div><div class="errtext" data-err="wh_body"></div>
+            <button type="button" class="linkbtn" id="whexample" data-t="insertExample"></button>
+          </div>
+          <label class="f" data-t="variables"></label>
+          <div class="chips" id="chips"></div>
+          <div class="hint" data-t="variablesHint"></div>
+          <label class="f" data-t="preview"></label>
+          <pre class="preview" id="whpreview"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Device -->
+    <section class="step" data-step="device">
+      <h1 data-t="deviceTitle"></h1>
+      <p class="lead" data-t="deviceText"></p>
+      <label class="f" for="name" data-t="name"></label><input type="text" id="name" placeholder="front-door">
+      <div class="hint" id="namehint"></div><div class="errtext" data-err="name"></div>
+      <label class="check" id="whheartrow"><input type="checkbox" id="whheart"><span data-t="notifyHeartbeat"></span></label>
+      <div class="hint" id="whhearthint" data-t="notifyHeartbeatHint"></div>
+      <div id="measrow">
+        <label class="f" for="measmin" data-t="measure"></label><input type="number" id="measmin" min="5" max="1440">
+        <div class="hint" data-t="measureHint"></div><div class="errtext" data-err="measure"></div>
+      </div>
+      <div id="hbrow">
+        <label class="f" for="hb" data-t="heartbeat"></label><input type="number" id="hb" min="1" max="168">
+        <div class="hint" data-t="heartbeatHint"></div><div class="errtext" data-err="heartbeat"></div>
+      </div>
+    </section>
+
+    <!-- 5 Setup Wi-Fi password -->
+    <section class="step" data-step="security">
+      <h1 data-t="secTitle"></h1>
+      <p class="lead" data-t="secText"></p>
+      <label class="f" for="appass" data-t="apPassword"></label>
+      <div class="pw"><input type="password" id="appass" autocomplete="new-password"><button type="button" data-eye="appass" aria-label="show"></button></div>
+      <div class="hint" data-t="apPasswordHint"></div><div class="errtext" data-err="ap_password"></div>
+    </section>
+
+    <!-- 6 Summary, test and save -->
+    <section class="step" data-step="summary">
+      <h1 data-t="sumTitle"></h1>
+      <p class="lead"><span data-t="sumText"></span> <span id="sumnote"></span></p>
+      <div id="sumerr"></div>
+      <ul class="sum" id="sum"></ul>
+      <div class="result" id="result" hidden></div>
+    </section>
+
+    <!-- 7 Done -->
+    <section class="step" data-step="done">
+      <div class="done">
+        <div class="big"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h1 data-t="doneTitle"></h1>
+        <p class="lead" data-t="doneText"></p>
+      </div>
+    </section>
+
+    <div class="nav" id="nav">
+      <button class="btn ghost" id="back" type="button" data-t="back"></button>
+      <button class="btn primary" id="next" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const T = {
+en: {
+  brand:"DIY-Sensor", language:"Language", welcomeTitle:"Set up your DIY-Sensor",
+  detected:"Detected hardware", hwBatteryItem:"Battery measurement", hwNoReading:"no reading – check the wiring", hwReed:"Reed contact", hwOpen:"currently open", hwClosed:"currently closed",
+  hwClimate:"{s} climate sensor", hwNoHumidity:"no humidity", hwNone:"No sensor found",
+  hwNoneText:"Check the wiring and press R – the sensor looks again after every reset.", hwBattery:"battery {v} V",
+  measure:"Measurement interval (minutes)", measureHint:"How often the values are measured and sent (5–1440). Also serves as heartbeat.",
+  every_min:"measurement every {m} min",
+  welcomeText:"This assistant connects the sensor to your Wi-Fi and chooses where it reports to: an MQTT broker, Telegram, Discord or your own webhook. It takes about two minutes.",
+  start:"Start", next:"Next", back:"Back", step:"Step {n} of {m}",
+  wifiTitle:"Wi-Fi", wifiText:"Choose your network. The sensor only supports 2.4 GHz Wi-Fi.",
+  rescan:"Search again", scanning:"Searching for networks …", noNets:"No networks found. Enter the name below.",
+  ssid:"Network name", password:"Password", unchanged:"unchanged", removePassword:"Remove saved password",
+  ipTitle:"IP address", ipText:"A fixed address connects faster and makes the battery last longer.",
+  dhcp:"Automatic", static:"Fixed", dhcpHint:"Your router assigns an address automatically (DHCP).",
+  staticIp:"IP address", gateway:"Gateway / router", subnet:"Subnet mask",
+  outTitle:"Destination", outText:"Where should the sensor send its messages?",
+  mqttSub:"Home automation, e.g. Node-RED or Home Assistant", webhookSub:"Telegram, Discord or your own URL",
+  service:"Service", custom:"Universal webhook",
+  tgToken:"Bot token", tgChat:"Chat ID",
+  tgHowto:"<b>How to:</b> In Telegram, open <b>@BotFather</b>, send /newbot and copy the token. Then send your new bot any message and get your chat ID, e.g. from <b>@userinfobot</b>. For a group, add the bot to the group and use the group's ID (starts with -).",
+  whUrl:"Webhook URL",
+  discordHowto:"<b>How to:</b> In Discord open <b>Server settings → Integrations → Webhooks → New webhook</b>, choose the channel and tap <b>Copy webhook URL</b>. Messages appear with the device name as sender.",
+  poToken:"Application API token", poUser:"User key",
+  poHowto:"<b>How to:</b> Log in at pushover.net. Your <b>user key</b> is shown on the start page. Under <b>Create an Application/API Token</b> create an app (e.g. \"DIY-Sensor\") and copy its token. The device name becomes the title of the notification.",
+  ntfyServer:"Server", ntfyTopic:"Topic", ntfyToken:"Access token (optional)", removeToken:"Remove saved token",
+  ntfyHowto:"<b>How to:</b> Install the ntfy app, tap <b>+</b> and subscribe to a topic with a hard-to-guess name (on ntfy.sh anyone who knows it can read it). Enter the same topic here. For your own ntfy server with login, create an access token there. The device name becomes the title.",
+  method:"Method", format:"Format", formOpt:"Form", textOpt:"Text",
+  header:"Extra header (optional)", headerHint:"One header as Name: value, e.g. for a token.", removeHeader:"Remove saved header",
+  body:"Body template (optional)", bodyHint:"Empty = default body for the chosen format.", insertExample:"Insert example",
+  variables:"Variables", variablesHint:"Tap to insert into the URL or the body. Values are encoded to fit (JSON, form or URL).",
+  preview:"Preview with example values",
+  server:"Server", port:"Port", user:"User", userHint:"Leave user and password empty if your broker has no login.",
+  deviceTitle:"This sensor", deviceText:"Give the sensor a name and choose how often it reports without a change.",
+  name:"Device name", nameHint:"Shown in the messages, e.g. \"Front door\". The MQTT client ID is derived from it (umlauts become ae, oe, ue).",
+  nameHintAny:"Shown in the messages, e.g. \"Front door\".",
+  notifyHeartbeat:"Also send heartbeat messages", notifyHeartbeatHint:"Off: no message every few hours, and the battery lasts longer – but you won't notice if the sensor stops working.",
+  topic:"MQTT topic", topicHint:"Tip: one prefix for all sensors, e.g. contacts/front-door, then subscribe to contacts/#.",
+  heartbeat:"Heartbeat (hours)", heartbeatHint:"The sensor reports at least this often, so you notice if it fails.",
+  secTitle:"Setup Wi-Fi", secText:"Protect this setup Wi-Fi with your own password. You can skip this step.",
+  apPassword:"New password for the setup Wi-Fi", apPasswordHint:"8 to 63 characters. Leave empty to keep the current one (default: diysensor).",
+  sumTitle:"Check and save", sumText:"Test the connection before saving.",
+  sumMqtt:"The test only checks the MQTT login – nothing is sent.", sumWebhook:"The test sends a test message.",
+  sWifi:"Wi-Fi", sIp:"IP address", sMqtt:"MQTT broker", sOut:"Destination", chat:"chat {c}", heartbeatOff:"no heartbeat messages", sDevice:"Device", sSec:"Setup Wi-Fi", edit:"Edit",
+  auto:"automatic (DHCP)", noLogin:"no login", login:"login as {u}", keepPw:"password unchanged", newPw:"new password",
+  every:"heartbeat every {h} h",
+  test:"Test connection", save:"Save", saving:"Saving …",
+  testing:"Testing …", testingHint:"Your phone may lose the setup Wi-Fi for a moment. This page continues by itself.",
+  wifiOk:"Wi-Fi connected", wifiOkDetail:"IP {ip} · signal {rssi} dBm",
+  wifi_not_found:"Network not found – is it 2.4 GHz and in range?", wifi_refused:"Connection refused – check the password.",
+  wifi_timeout:"No connection within 15 s – check password and signal.",
+  mqttOk:"MQTT broker reachable", mqttOkDetail:"Login accepted", mqttFail:"MQTT broker",
+  mqtt_unreachable:"Not reachable – check server and port.", mqtt_login:"Login rejected – check user and password.",
+  mqtt_other:"Connection failed (code {c}).", mqtt_skipped:"Not tested without Wi-Fi.",
+  whOk:"Test message sent", whOkDetail:"Check {s} – it should be there.", whOkCustom:"The server answered with HTTP {c}.", whTitle:"Webhook",
+  wh_token:"Bot token rejected – check the token.", wh_chat:"Chat not found – check the chat ID and send your bot a message first.",
+  wh_url:"Webhook not found – check the URL.", wh_auth:"Access denied (HTTP {c}).",
+  wh_credentials:"Token or user key rejected – check both.",
+  wh_unreachable:"Server not reachable – check the URL and that your Wi-Fi has internet access.", wh_other:"Request failed (HTTP {c}).",
+  wh_skipped:"Not tested without Wi-Fi.",
+  allGood:"Everything works.",
+  doneTitle:"Saved!", doneText:"The sensor restarts and connects to your Wi-Fi. You can close this page and reconnect your phone to your normal Wi-Fi.",
+  e_ssid:"Please choose or enter a network.", e_wifi_password:"The Wi-Fi password needs at least 8 characters.",
+  e_ip:"Not a valid IP address.", e_gateway:"Not a valid gateway address.", e_subnet:"Not a valid subnet mask.",
+  e_server:"Please enter the MQTT server.", e_port:"Port must be between 1 and 65535.",
+  e_name:"1–32 letters, digits, - or _.", e_topic:"Enter a topic without + and # (max. 100 characters).",
+  e_heartbeat:"Between 1 and 168 hours.", e_ap_password:"8 to 63 characters.",
+  e_name_any:"1–32 characters.", e_tg_token:"Looks like 123456789:AA… – please copy the whole token.",
+  e_tg_chat:"A number (groups start with -) or @channelname.", e_wh_url:"Please enter a complete URL starting with http:// or https://.",
+  e_dc_url:"Please paste the complete Discord webhook URL.", e_po_token:"30 letters and digits.", e_po_user:"30 letters and digits.",
+  e_ntfy_server:"A URL starting with https://, e.g. https://ntfy.sh", e_ntfy_topic:"Letters, digits, - and _ (max. 64).",
+  e_wh_header:"Format: Name: value", e_wh_body:"Max. 1000 characters.", e_measure:"Between 5 and 1440 minutes.",
+  e_fix:"Please check the highlighted fields.", e_net:"The sensor did not answer. Is your phone still connected to the setup Wi-Fi?"
+},
+de: {
+  brand:"DIY-Sensor", language:"Sprache", welcomeTitle:"DIY-Sensor einrichten",
+  detected:"Erkannte Hardware", hwBatteryItem:"Akkumessung", hwNoReading:"kein Messwert – Verkabelung prüfen", hwReed:"Reedkontakt", hwOpen:"gerade offen", hwClosed:"gerade geschlossen",
+  hwClimate:"Klimasensor {s}", hwNoHumidity:"keine Luftfeuchte", hwNone:"Kein Sensor gefunden",
+  hwNoneText:"Prüfe die Verkabelung und drücke R – der Sensor sucht nach jedem Reset erneut.", hwBattery:"Akku {v} V",
+  measure:"Messintervall (Minuten)", measureHint:"So oft werden die Werte gemessen und gesendet (5–1440). Gilt auch als Lebenszeichen.",
+  every_min:"Messung alle {m} min",
+  welcomeText:"Dieser Assistent verbindet den Sensor mit deinem WLAN und legt fest, wohin er meldet: an einen MQTT-Broker, an Telegram, Discord oder einen eigenen Webhook. Das dauert etwa zwei Minuten.",
+  start:"Los geht's", next:"Weiter", back:"Zurück", step:"Schritt {n} von {m}",
+  wifiTitle:"WLAN", wifiText:"Wähle dein Netzwerk. Der Sensor unterstützt nur 2,4-GHz-WLAN.",
+  rescan:"Erneut suchen", scanning:"Suche nach Netzwerken …", noNets:"Keine Netze gefunden. Gib den Namen unten ein.",
+  ssid:"Netzwerkname", password:"Passwort", unchanged:"unverändert", removePassword:"Gespeichertes Passwort entfernen",
+  ipTitle:"IP-Adresse", ipText:"Eine feste Adresse verbindet schneller und lässt den Akku länger halten.",
+  dhcp:"Automatisch", static:"Fest", dhcpHint:"Dein Router vergibt automatisch eine Adresse (DHCP).",
+  staticIp:"IP-Adresse", gateway:"Gateway / Router", subnet:"Subnetzmaske",
+  outTitle:"Ziel", outText:"Wohin soll der Sensor seine Nachrichten schicken?",
+  mqttSub:"Hausautomation, z. B. Node-RED oder Home Assistant", webhookSub:"Telegram, Discord oder eigene URL",
+  service:"Dienst", custom:"Universeller Webhook",
+  tgToken:"Bot-Token", tgChat:"Chat-ID",
+  tgHowto:"<b>So geht's:</b> Öffne in Telegram <b>@BotFather</b>, sende /newbot und kopiere den Token. Schreib deinem neuen Bot dann eine beliebige Nachricht und hol dir deine Chat-ID, z. B. über <b>@userinfobot</b>. Für eine Gruppe den Bot zur Gruppe hinzufügen und die Gruppen-ID verwenden (beginnt mit -).",
+  whUrl:"Webhook-URL",
+  discordHowto:"<b>So geht's:</b> Öffne in Discord <b>Servereinstellungen → Integrationen → Webhooks → Neuer Webhook</b>, wähle den Kanal und tippe auf <b>Webhook-URL kopieren</b>. Die Nachrichten erscheinen mit dem Gerätenamen als Absender.",
+  poToken:"Anwendungs-API-Token", poUser:"User-Key",
+  poHowto:"<b>So geht's:</b> Melde dich bei pushover.net an. Dein <b>User-Key</b> steht auf der Startseite. Unter <b>Create an Application/API Token</b> legst du eine App an (z. B. „DIY-Sensor“) und kopierst ihren Token. Der Gerätename wird zum Titel der Meldung.",
+  ntfyServer:"Server", ntfyTopic:"Topic", ntfyToken:"Zugangstoken (optional)", removeToken:"Gespeicherten Token entfernen",
+  ntfyHowto:"<b>So geht's:</b> Installiere die ntfy-App, tippe auf <b>+</b> und abonniere ein Topic mit schwer zu erratendem Namen (auf ntfy.sh kann es jeder lesen, der den Namen kennt). Trag hier dasselbe Topic ein. Für einen eigenen ntfy-Server mit Login legst du dort einen Zugangstoken an. Der Gerätename wird zum Titel.",
+  method:"Methode", format:"Format", formOpt:"Formular", textOpt:"Text",
+  header:"Zusätzlicher Header (optional)", headerHint:"Ein Header als Name: Wert, z. B. für einen Token.", removeHeader:"Gespeicherten Header entfernen",
+  body:"Vorlage für den Inhalt (optional)", bodyHint:"Leer = Standardinhalt für das gewählte Format.", insertExample:"Beispiel einsetzen",
+  variables:"Variablen", variablesHint:"Antippen fügt sie in URL oder Inhalt ein. Die Werte werden passend kodiert (JSON, Formular oder URL).",
+  preview:"Vorschau mit Beispielwerten",
+  server:"Server", port:"Port", user:"Benutzer", userHint:"Benutzer und Passwort leer lassen, wenn dein Broker kein Login hat.",
+  deviceTitle:"Dieser Sensor", deviceText:"Gib dem Sensor einen Namen und lege fest, wie oft er sich ohne Änderung meldet.",
+  name:"Gerätename", nameHint:"Erscheint in den Nachrichten, z. B. „Haustür“. Die MQTT-Client-ID wird daraus gebildet (aus ä, ö, ü wird ae, oe, ue).",
+  nameHintAny:"Erscheint in den Nachrichten, z. B. „Haustür“.",
+  notifyHeartbeat:"Auch Lebenszeichen senden", notifyHeartbeatHint:"Aus: keine Nachricht alle paar Stunden, und der Akku hält länger – dafür merkst du nicht, wenn der Sensor ausfällt.",
+  topic:"MQTT-Topic", topicHint:"Tipp: ein Präfix für alle Sensoren, z. B. contacts/haustuer, dann contacts/# abonnieren.",
+  heartbeat:"Lebenszeichen (Stunden)", heartbeatHint:"So oft meldet sich der Sensor mindestens, damit ein Ausfall auffällt.",
+  secTitle:"Einrichtungs-WLAN", secText:"Schütze dieses Einrichtungs-WLAN mit einem eigenen Passwort. Du kannst diesen Schritt überspringen.",
+  apPassword:"Neues Passwort für das Einrichtungs-WLAN", apPasswordHint:"8 bis 63 Zeichen. Leer lassen, um das aktuelle zu behalten (Standard: diysensor).",
+  sumTitle:"Prüfen und speichern", sumText:"Teste die Verbindung vor dem Speichern.",
+  sumMqtt:"Der Test prüft nur das MQTT-Login – es wird nichts gesendet.", sumWebhook:"Der Test schickt eine Testnachricht.",
+  sWifi:"WLAN", sIp:"IP-Adresse", sMqtt:"MQTT-Broker", sOut:"Ziel", chat:"Chat {c}", heartbeatOff:"keine Lebenszeichen", sDevice:"Gerät", sSec:"Einrichtungs-WLAN", edit:"Ändern",
+  auto:"automatisch (DHCP)", noLogin:"ohne Login", login:"Login als {u}", keepPw:"Passwort unverändert", newPw:"neues Passwort",
+  every:"Lebenszeichen alle {h} h",
+  test:"Verbindung testen", save:"Speichern", saving:"Speichere …",
+  testing:"Teste …", testingHint:"Dein Handy kann kurz die Verbindung zum Einrichtungs-WLAN verlieren. Die Seite macht von selbst weiter.",
+  wifiOk:"WLAN verbunden", wifiOkDetail:"IP {ip} · Signal {rssi} dBm",
+  wifi_not_found:"Netz nicht gefunden – ist es 2,4 GHz und in Reichweite?", wifi_refused:"Verbindung abgelehnt – prüfe das Passwort.",
+  wifi_timeout:"Keine Verbindung innerhalb von 15 s – prüfe Passwort und Empfang.",
+  mqttOk:"MQTT-Broker erreichbar", mqttOkDetail:"Login in Ordnung", mqttFail:"MQTT-Broker",
+  mqtt_unreachable:"Nicht erreichbar – prüfe Server und Port.", mqtt_login:"Login abgelehnt – prüfe Benutzer und Passwort.",
+  mqtt_other:"Verbindung fehlgeschlagen (Code {c}).", mqtt_skipped:"Ohne WLAN nicht getestet.",
+  whOk:"Testnachricht gesendet", whOkDetail:"Schau in {s} – sie sollte angekommen sein.", whOkCustom:"Der Server hat mit HTTP {c} geantwortet.", whTitle:"Webhook",
+  wh_token:"Bot-Token abgelehnt – prüfe den Token.", wh_chat:"Chat nicht gefunden – prüfe die Chat-ID und schreib deinem Bot zuerst eine Nachricht.",
+  wh_url:"Webhook nicht gefunden – prüfe die URL.", wh_auth:"Zugriff verweigert (HTTP {c}).",
+  wh_credentials:"Token oder User-Key abgelehnt – prüfe beide.",
+  wh_unreachable:"Server nicht erreichbar – prüfe die URL und ob dein WLAN Internet hat.", wh_other:"Anfrage fehlgeschlagen (HTTP {c}).",
+  wh_skipped:"Ohne WLAN nicht getestet.",
+  allGood:"Alles funktioniert.",
+  doneTitle:"Gespeichert!", doneText:"Der Sensor startet neu und verbindet sich mit deinem WLAN. Du kannst diese Seite schließen und dein Handy wieder mit deinem normalen WLAN verbinden.",
+  e_ssid:"Bitte wähle ein Netzwerk oder gib einen Namen ein.", e_wifi_password:"Das WLAN-Passwort braucht mindestens 8 Zeichen.",
+  e_ip:"Keine gültige IP-Adresse.", e_gateway:"Keine gültige Gateway-Adresse.", e_subnet:"Keine gültige Subnetzmaske.",
+  e_server:"Bitte gib den MQTT-Server ein.", e_port:"Der Port muss zwischen 1 und 65535 liegen.",
+  e_name:"1–32 Buchstaben, Ziffern, - oder _.", e_topic:"Gib ein Topic ohne + und # ein (max. 100 Zeichen).",
+  e_heartbeat:"Zwischen 1 und 168 Stunden.", e_ap_password:"8 bis 63 Zeichen.",
+  e_name_any:"1–32 Zeichen.", e_tg_token:"Sieht aus wie 123456789:AA… – bitte den ganzen Token kopieren.",
+  e_tg_chat:"Eine Zahl (Gruppen beginnen mit -) oder @kanalname.", e_wh_url:"Bitte eine vollständige URL mit http:// oder https:// eingeben.",
+  e_dc_url:"Bitte die vollständige Discord-Webhook-URL einfügen.", e_po_token:"30 Buchstaben und Ziffern.", e_po_user:"30 Buchstaben und Ziffern.",
+  e_ntfy_server:"Eine URL mit https://, z. B. https://ntfy.sh", e_ntfy_topic:"Buchstaben, Ziffern, - und _ (max. 64).",
+  e_wh_header:"Format: Name: Wert", e_wh_body:"Max. 1000 Zeichen.", e_measure:"Zwischen 5 und 1440 Minuten.",
+  e_fix:"Bitte prüfe die markierten Felder.", e_net:"Der Sensor antwortet nicht. Ist dein Handy noch mit dem Einrichtungs-WLAN verbunden?"
+}};
+
+const STEPS = ["welcome","wifi","ip","output","device","security","summary","done"];
+// which step shows the field for each error code
+const ERR_STEP = {ssid:"wifi",wifi_password:"wifi",ip:"ip",gateway:"ip",subnet:"ip",server:"output",port:"output",
+                  topic:"output",tg_token:"output",tg_chat:"output",wh_url:"output",dc_url:"output",po_token:"output",
+                  po_user:"output",ntfy_server:"output",ntfy_topic:"output",wh_header:"output",wh_body:"output",
+                  name:"device",heartbeat:"device",measure:"device",ap_password:"security"};
+const ERR_FIELD = {ssid:"ssid",wifi_password:"pass",ip:"ip",gateway:"gw",subnet:"mask",server:"mqhost",port:"mqport",
+                   topic:"topic",tg_token:"tgtoken",tg_chat:"tgchat",wh_url:"whurl",dc_url:"dcurl",po_token:"potoken",
+                   po_user:"pouser",ntfy_server:"ntfysrv",ntfy_topic:"ntfytopic",wh_header:"whheader",wh_body:"whbody",
+                   name:"name",heartbeat:"hb",measure:"measmin",ap_password:"appass"};
+const SERVICE_NAME = {telegram:"Telegram", discord:"Discord", pushover:"Pushover", ntfy:"ntfy", custom:"Webhook"};
+const SECRET_FIELDS = {tgtoken:"telegramTokenSet", dcurl:"discordUrlSet", potoken:"pushoverTokenSet", pouser:"pushoverUserSet",
+                       ntfytopic:"ntfyTopicSet", ntfytoken:"ntfyTokenSet", whurl:"customUrlSet", whheader:"customHeaderSet"};
+const VARS = ["device","state","state_text","open","temp_c","humidity","co2","sensor","message","battery_mv","battery_v","rssi","wake","boot"];
+const EXAMPLES = {
+  json: '{\n  "sensor": "{device}",\n  "state": "{state}",\n  "text": "{message}",\n  "battery": {battery_v}\n}',
+  form: 'sensor={device}&state={state}&battery={battery_v}',
+  text: '{device} is {state} ({battery_v} V)'
+};
+const $ = id => document.getElementById(id);
+let lang = "en", step = 0, mode = "dhcp", output = "mqtt", service = "telegram", state = {}, nets = [], busy = false, lastResult = null;
+
+const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function bars(rssi) {
+  const n = rssi > -55 ? 4 : rssi > -67 ? 3 : rssi > -78 ? 2 : 1;
+  let s = '<svg width="20" height="16" viewBox="0 0 20 16">';
+  for (let i = 0; i < 4; i++) s += `<rect x="${i*5}" y="${12-i*4}" width="3.5" height="${4+i*4}" rx="1" fill="currentColor" opacity="${i < n ? 1 : .25}"/>`;
+  return s + '</svg>';
+}
+const t = (k, v = {}) => (T[lang][k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function applyTexts() {
+  document.documentElement.lang = lang;
+  document.title = t("welcomeTitle");
+  // the how-to boxes contain <b> markup from the texts above; everything else is plain text
+  document.querySelectorAll("[data-t]").forEach(el =>
+    el.classList.contains("howto") ? el.innerHTML = t(el.dataset.t) : el.textContent = t(el.dataset.t));
+  document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+  $("pass").placeholder = state.wifiPasswordSet ? t("unchanged") : "";
+  $("mqpass").placeholder = state.mqttPasswordSet ? t("unchanged") : "";
+  $("appass").placeholder = t("unchanged");
+  const PH = {tgtoken:"123456789:AA…", dcurl:"https://discord.com/api/webhooks/…", potoken:"a1b2c3… (30)",
+              pouser:"u1v2w3… (30)", ntfytopic:"haustuer-a7f3k", ntfytoken:"tk_…",
+              whurl:"https://example.com/hook?state={state}", whheader:"Authorization: Bearer …"};
+  Object.keys(PH).forEach(id => $(id).placeholder = state[SECRET_FIELDS[id]] ? t("unchanged") : PH[id]);
+  updateOutput(); renderHardware(); renderNets(); render();
+}
+function setLang(l) { lang = l; applyTexts(); }
+
+const ICON_DOOR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="15" cy="12" r="1"/></svg>';
+const ICON_TEMP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>';
+const ICON_NONE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>';
+const ICON_BATTERY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M7 10.5v3M10.5 10.5v3"/></svg>';
+function renderHardware() {
+  const hw = state.hardware || {}, de = lang === "de", items = [];
+  const fmt = (x, d) => de ? x.toFixed(d).replace(".", ",") : x.toFixed(d);
+  const item = (icon, title, detail, cls = "") =>
+    `<div class="hwitem ${cls}"><div class="ico">${icon}</div><div><b>${title}</b><span>${detail}</span></div></div>`;
+  if (hw.reed) items.push(item(ICON_DOOR, t("hwReed"), `<span class="live"></span><span id="reedstate">${t(hw.open ? "hwOpen" : "hwClosed")}</span>`, hw.open ? "reed open" : "reed"));
+  if (hw.climate) {
+    const measured = hw.temp !== null && hw.temp !== undefined;
+    let detail = measured ? fmt(hw.temp, 1) + " °C" : t("hwNoReading");
+    if (measured) detail += hw.humidity >= 0 ? " · " + fmt(hw.humidity, 0) + " %" : " · " + t("hwNoHumidity");
+    if (measured && hw.co2 > 0) detail += " · " + hw.co2 + " ppm CO₂";
+    items.push(item(ICON_TEMP, t("hwClimate", {s: esc(hw.climate)}), detail));
+  }
+  if (hw.battery > 0) items.push(item(ICON_BATTERY, t("hwBatteryItem"), fmt(hw.battery / 1000, 2) + " V"));
+  if (!items.length) items.push(item(ICON_NONE, t("hwNone"), t("hwNoneText"), "none"));
+  $("hwlist").innerHTML = items.join("");
+}
+
+// Live view of the reed contact: asks the sensor every 250 ms while the start page is shown
+async function pollContact() {
+  const hw = state.hardware || {};
+  if (hw.reed && STEPS[step] === "welcome") {
+    let ok = false;
+    try {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2000);
+      const r = await (await fetch("/api/contact", {cache: "no-store", signal: ctl.signal})).json();
+      clearTimeout(timer);
+      if (r.reed) { hw.open = r.open; ok = true; }
+    } catch (e) {}
+    const el = document.querySelector(".hwitem.reed");
+    if (el) {
+      el.classList.toggle("open", !!hw.open);
+      $("reedstate").textContent = t(hw.open ? "hwOpen" : "hwClosed");
+      el.querySelector(".live").classList.toggle("off", !ok);
+    }
+  }
+  setTimeout(pollContact, 250);
+}
+
+function renderNets() {
+  const box = $("nets");
+  if (nets === null) { box.innerHTML = `<div class="hint">${t("scanning")}</div>`; return; }
+  if (!nets.length) { box.innerHTML = `<div class="hint">${t("noNets")}</div>`; return; }
+  box.innerHTML = nets.slice(0, 8).map(n =>
+    `<button type="button" class="net${n.ssid === $("ssid").value ? " sel" : ""}" data-ssid="${esc(n.ssid)}">
+       ${bars(n.rssi)}<span class="name">${esc(n.ssid)}</span>${n.secure ? LOCK : ""}</button>`).join("");
+  box.querySelectorAll(".net").forEach(b => b.onclick = () => { $("ssid").value = b.dataset.ssid; renderNets(); $("pass").focus(); });
+}
+async function loadNets(rescan) {
+  nets = null; renderNets();
+  try { nets = await (await fetch("/api/networks" + (rescan ? "?rescan=1" : ""))).json(); } catch (e) { nets = []; }
+  renderNets();
+}
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+  $("staticfields").hidden = m !== "static"; $("dhcphint").hidden = m === "static";
+}
+
+function setOutput(o) { output = o; updateOutput(); }
+function setService(sv) { service = sv; updateOutput(); }
+
+// The preview is rendered by the sensor itself (same code as the real delivery,
+// with the current readings), so it always shows what would really be sent.
+let previewTimer = null, previewRun = 0;
+function renderPreview() {
+  if (service !== "custom" || output !== "webhook") return;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const run = ++previewRun;
+    try {
+      const r = await post("/api/preview");
+      if (run !== previewRun || !r.method) return;
+      let html = "<b>" + esc(r.method) + "</b> " + esc(r.url);
+      if (r.contentType) html += "\n<b>Content-Type:</b> " + esc(r.contentType);
+      if (r.header) html += "\n<b>" + esc(r.header.split(":")[0]) + ":</b> " + esc(r.header.slice(r.header.indexOf(":") + 1).trim());
+      if (r.body) html += "\n\n" + esc(r.body);
+      $("whpreview").innerHTML = html;
+    } catch (e) {}
+  }, 250);
+}
+let varTarget = "whbody";
+function insertVar(name) {
+  const el = $(varTarget), token = "{" + name + "}";
+  const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? el.value.length;
+  el.value = el.value.slice(0, a) + token + el.value.slice(b);
+  el.focus(); el.setSelectionRange(a + token.length, a + token.length);
+  renderPreview();
+}
+function updateOutput() {
+  document.querySelectorAll("[data-output]").forEach(b => b.classList.toggle("on", b.dataset.output === output));
+  $("service").value = service;
+  const hook = output === "webhook";
+  $("mqttfields").hidden = hook; $("webhookfields").hidden = !hook;
+  document.querySelectorAll(".svc").forEach(el => el.hidden = el.dataset.svc !== service);
+  const get = $("whmethod").value === "GET";
+  $("whbodyrow").hidden = get; $("whtyperow").hidden = get;
+  renderPreview();
+  $("namehint").textContent = t(hook ? "nameHintAny" : "nameHint");
+  $("name").autocapitalize = "sentences";
+  const hw = state.hardware || {};
+  const climate = !!hw.periodic;   // the sensor says whether it measures at an interval
+  // with periodic measurements every report is a sign of life, so the heartbeat settings go away
+  $("measrow").hidden = !climate;
+  $("whheartrow").hidden = !hook || climate; $("whhearthint").hidden = !hook || climate;
+  $("hbrow").hidden = climate || (hook && !$("whheart").checked);
+}
+
+function formData() {
+  const f = new URLSearchParams();
+  f.set("lang", lang);
+  ["ssid","pass","mqhost","mqport","mquser","mqpass","name","topic","hb","appass"].forEach(id =>
+    f.set(id, id.includes("pass") ? $(id).value : $(id).value.trim()));   // passwords are taken as typed
+  if (mode === "static") { f.set("ip", $("ip").value.trim()); f.set("gw", $("gw").value.trim()); f.set("mask", $("mask").value.trim()); }
+  else { f.set("ip", ""); f.set("gw", ""); f.set("mask", "255.255.255.0"); }
+  if ($("clearpass").checked) f.set("clearpass", "1");
+  if ($("clearmqpass").checked) f.set("clearmqpass", "1");
+  f.set("output", output); f.set("service", service);
+  ["tgtoken","tgchat","dcurl","potoken","pouser","ntfysrv","ntfytopic","ntfytoken","whurl","whheader"].forEach(id => f.set(id, $(id).value.trim()));
+  f.set("measmin", $("measmin").value.trim());
+  f.set("whmethod", $("whmethod").value); f.set("whtype", $("whtype").value); f.set("whbody", $("whbody").value);
+  if ($("clearntfytoken").checked) f.set("clearntfytoken", "1");
+  if ($("clearwhheader").checked) f.set("clearwhheader", "1");
+  if ($("whheart").checked) f.set("whheart", "1");
+  return f;
+}
+
+// Quick checks in the browser; the sensor checks everything again when saving.
+const ipOk = s => /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(s);
+function checkStep(name) {
+  const e = [];
+  const v = id => $(id).value.trim();
+  if (name === "wifi") {
+    if (!v("ssid") || v("ssid").length > 32) e.push("ssid");
+    const p = $("pass").value; if (p && p.length < 8) e.push("wifi_password");
+  }
+  if (name === "ip" && mode === "static") {
+    if (!ipOk(v("ip"))) e.push("ip"); if (!ipOk(v("gw"))) e.push("gateway"); if (!ipOk(v("mask"))) e.push("subnet");
+  }
+  if (name === "output" && output === "mqtt") {
+    if (!v("mqhost")) e.push("server");
+    const p = +v("mqport"); if (!(p >= 1 && p <= 65535)) e.push("port");
+    const tp = v("topic"); if (!tp || tp.length > 100 || /[+#]/.test(tp)) e.push("topic");
+  }
+  if (name === "output" && output === "webhook") {
+    const kept = id => state[SECRET_FIELDS[id]] && !v(id);      // saved secret, field left empty
+    const check = (id, ok, code) => { if (!kept(id) && !ok(v(id))) e.push(code); };
+    const http = u => /^https?:\/\/.{4,}/.test(u) && u.length <= 300;
+    if (service === "telegram") {
+      check("tgtoken", x => /^\d+:.{30,}$/.test(x), "tg_token");
+      if (!/^(-?\d+|@.+)$/.test(v("tgchat"))) e.push("tg_chat");
+    } else if (service === "discord") {
+      check("dcurl", x => /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(x), "dc_url");
+    } else if (service === "pushover") {
+      check("potoken", x => /^[A-Za-z0-9]{30}$/.test(x), "po_token");
+      check("pouser", x => /^[A-Za-z0-9]{30}$/.test(x), "po_user");
+    } else if (service === "ntfy") {
+      if (!http(v("ntfysrv"))) e.push("ntfy_server");
+      check("ntfytopic", x => /^[A-Za-z0-9_-]{1,64}$/.test(x), "ntfy_topic");
+    } else {
+      check("whurl", http, "wh_url");
+      if (v("whheader") && !/^[A-Za-z0-9_-]+:.*/.test(v("whheader"))) e.push("wh_header");
+      if ($("whbody").value.length > 1000) e.push("wh_body");
+    }
+  }
+  if (name === "device") {
+    const n = v("name");
+    if (!(n.length >= 1 && n.length <= 32)) e.push("name");
+    const h = +v("hb"); if (!$("hbrow").hidden && !(h >= 1 && h <= 168)) e.push("heartbeat");
+    const mm = +v("measmin"); if (!$("measrow").hidden && !(mm >= 5 && mm <= 1440)) e.push("measure");
+  }
+  if (name === "security") { const a = $("appass").value; if (a && (a.length < 8 || a.length > 63)) e.push("ap_password"); }
+  return e;
+}
+function showErrors(codes) {
+  document.querySelectorAll("[data-err]").forEach(el => el.textContent = "");
+  document.querySelectorAll(".bad").forEach(el => el.classList.remove("bad"));
+  codes.forEach(c => {
+    const el = document.querySelector(`[data-err="${c}"]`);
+    if (el) el.textContent = t(c === "name" ? "e_name_any" : "e_" + c);
+    if (ERR_FIELD[c]) $(ERR_FIELD[c]).classList.add("bad");
+  });
+}
+
+function hostOf(u) { try { return new URL(u).host; } catch (e) { return u; } }
+function summary() {
+  $("sumnote").textContent = t(output === "mqtt" ? "sumMqtt" : "sumWebhook");
+  const li = (k, v, target) => `<li><div><div class="k">${t(k)}</div><div class="v">${v}</div></div>
+    <button class="edit" type="button" data-go="${target}">${t("edit")}</button></li>`;
+  const mqUser = $("mquser").value.trim();
+  const pwState = (newVal, isSet, clear) => clear ? "" : newVal ? " · " + t("newPw") : isSet ? " · " + t("keepPw") : "";
+  $("sum").innerHTML =
+    li("sWifi", esc($("ssid").value) + pwState($("pass").value, state.wifiPasswordSet, $("clearpass").checked), "wifi") +
+    li("sIp", mode === "static" ? esc($("ip").value) : t("auto"), "ip") +
+    (output === "mqtt"
+      ? li("sMqtt", esc($("mqhost").value) + ":" + esc($("mqport").value) + " · " + (mqUser ? t("login", {u: esc(mqUser)}) : t("noLogin")) +
+           "<br><span class='k'>" + esc($("topic").value) + "</span>", "output")
+      : li("sOut", SERVICE_NAME[service] + (service === "telegram" ? " · " + t("chat", {c: esc($("tgchat").value)}) :
+           service === "ntfy" ? " · " + esc(hostOf($("ntfysrv").value)) :
+           service === "custom" ? " · " + esc($("whmethod").value) + (v => v ? " " + esc(hostOf(v)) : "")($("whurl").value.trim()) : ""), "output")) +
+    li("sDevice", esc($("name").value) + "<br><span class='k'>" +
+       (!$("measrow").hidden ? t("every_min", {m: esc($("measmin").value)}) :
+        $("hbrow").hidden ? t("heartbeatOff") : t("every", {h: esc($("hb").value)})) + "</span>", "device") +
+    li("sSec", esc(state.apName || "") + " · " + ($("appass").value ? t("newPw") : t("keepPw")), "security");
+  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(STEPS.indexOf(b.dataset.go)));
+}
+
+function resultRow(cls, title, detail) {
+  const icon = cls === "ok" ? "✓" : cls === "err" ? "!" : '<div class="spin"></div>';
+  return `<div class="res"><div class="dot ${cls}">${icon}</div><div><b>${title}</b><span>${detail}</span></div></div>`;
+}
+function renderResult(r) {
+  const box = $("result"); box.hidden = false;
+  if (!r) { box.innerHTML = resultRow("wait", t("testing"), t("testingHint")); return; }
+  let html = r.wifi === "ok" ? resultRow("ok", t("wifiOk"), t("wifiOkDetail", {ip: esc(r.ip), rssi: r.rssi}))
+                             : resultRow("err", t("sWifi"), t("wifi_" + r.wifi));
+  const cls = r.result === "ok" ? "ok" : r.result === "skipped" ? "wait" : "err";
+  if (r.output === "webhook") {
+    const name = SERVICE_NAME[r.service] || "Webhook";
+    html += r.result === "ok" ? resultRow("ok", t("whOk"), r.service === "custom" ? t("whOkCustom", {c: r.code}) : t("whOkDetail", {s: name}))
+                              : resultRow(cls, name, t("wh_" + r.result, {c: r.code}));
+  } else {
+    const key = ["login", "unreachable", "skipped"].includes(r.result) ? r.result : "other";
+    html += r.result === "ok" ? resultRow("ok", t("mqttOk"), t("mqttOkDetail"))
+                              : resultRow(cls, t("mqttFail"), t("mqtt_" + key, {c: r.code}));
+  }
+  box.innerHTML = html;
+  box.scrollIntoView({behavior: "smooth", block: "center"});
+}
+
+async function post(url) {
+  const r = await fetch(url, {method: "POST", body: formData()});
+  return r.json();
+}
+function handleServerErrors(errors) {
+  showErrors(errors);
+  $("sumerr").innerHTML = `<div class="banner err">${t("e_fix")}</div>`;
+  const first = STEPS.indexOf(ERR_STEP[errors[0]]);
+  if (first >= 0) go(first);
+}
+async function runTest() {
+  busy = true; lastResult = null; $("sumerr").innerHTML = ""; renderResult(null); render();
+  try {
+    const r = await post("/api/test");
+    if (r.errors) { busy = false; handleServerErrors(r.errors); return; }
+  } catch (e) { busy = false; $("sumerr").innerHTML = `<div class="banner err">${t("e_net")}</div>`; render(); return; }
+  // Poll for the result; requests may fail while the phone reconnects, just keep trying.
+  const started = Date.now();
+  while (Date.now() - started < 60000) {
+    await new Promise(r => setTimeout(r, 1500));
+    try {
+      const r = await (await fetch("/api/result")).json();
+      if (r.state === "done") { lastResult = r; renderResult(r); break; }
+    } catch (e) {}
+  }
+  if (!lastResult) $("sumerr").innerHTML = `<div class="banner err">${t("e_net")}</div>`;
+  busy = false; render();
+}
+async function save() {
+  busy = true; render();
+  try {
+    const r = await post("/api/save");
+    if (r.errors) { busy = false; handleServerErrors(r.errors); return; }
+    go(STEPS.indexOf("done"));
+  } catch (e) { $("sumerr").innerHTML = `<div class="banner err">${t("e_net")}</div>`; }
+  busy = false; render();
+}
+
+function go(n) {
+  step = n;
+  document.querySelectorAll(".step").forEach(s => s.classList.toggle("on", s.dataset.step === STEPS[n]));
+  if (STEPS[n] === "summary") summary();
+  render(); window.scrollTo(0, 0);
+}
+function render() {
+  const name = STEPS[step], total = STEPS.length - 2;   // welcome and done are not counted
+  $("bar").hidden = name === "welcome" || name === "done";
+  $("prog").style.width = (step / total * 100) + "%";
+  $("stepinfo").textContent = t("step", {n: step, m: total});
+  $("nav").hidden = name === "done";
+  $("nav").classList.toggle("stack", name === "summary");
+  $("back").hidden = step === 0;
+  $("back").textContent = t("back");
+  const next = $("next");
+  next.disabled = busy;
+  if (name === "welcome") next.textContent = t("start");
+  else if (name === "summary") next.textContent = busy ? t("saving") : t("save");
+  else next.textContent = t("next");
+  // on the summary the back button becomes the test button
+  if (name === "summary") { $("back").textContent = busy && !lastResult ? t("testing") : t("test"); $("back").disabled = busy; }
+  else $("back").disabled = false;
+}
+
+$("next").onclick = () => {
+  const name = STEPS[step];
+  if (name === "summary") return save();
+  const errors = checkStep(name); showErrors(errors);
+  if (!errors.length) go(step + 1);
+};
+$("back").onclick = () => STEPS[step] === "summary" ? runTest() : go(step - 1);
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+document.querySelectorAll("[data-output]").forEach(b => b.onclick = () => setOutput(b.dataset.output));
+$("service").onchange = () => setService($("service").value);
+$("whmethod").onchange = updateOutput;
+["whtype","whurl","whbody","whheader","name"].forEach(id => $(id).addEventListener("input", renderPreview));
+$("whtype").onchange = renderPreview;
+["whurl","whbody"].forEach(id => $(id).addEventListener("focus", () => varTarget = id));
+$("chips").innerHTML = VARS.map(n => `<button type="button" data-var="${n}">{${n}}</button>`).join("");
+document.querySelectorAll("[data-var]").forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => insertVar(b.dataset.var); });
+$("whexample").onclick = () => { $("whbody").value = EXAMPLES[$("whtype").value]; renderPreview(); };
+$("whheart").onchange = updateOutput;
+document.querySelectorAll("[data-eye]").forEach(b => { b.innerHTML = EYE;
+  b.onclick = () => { const i = $(b.dataset.eye); i.type = i.type === "password" ? "text" : "password"; }; });
+$("rescan").onclick = () => loadNets(true);
+$("ssid").oninput = renderNets;
+
+(async function init() {
+  try { state = await (await fetch("/api/state")).json(); } catch (e) { state = {}; }
+  lang = state.lang === "de" ? "de" : "en";
+  $("ssid").value = state.ssid || ""; $("ip").value = state.ip || ""; $("gw").value = state.gateway || "";
+  $("mask").value = state.subnet || "255.255.255.0"; $("mqhost").value = state.mqttServer || "";
+  $("mqport").value = state.mqttPort || 1883; $("mquser").value = state.mqttUser || "";
+  $("name").value = state.name || ""; $("topic").value = state.topic || ""; $("hb").value = state.heartbeat || 6;
+  $("clearpassrow").hidden = !state.wifiPasswordSet; $("clearmqpassrow").hidden = !state.mqttPasswordSet;
+  output = state.output === "webhook" ? "webhook" : "mqtt";
+  service = ["telegram","discord","custom"].includes(state.service) ? state.service : "telegram";
+  $("tgchat").value = state.telegramChatId || ""; $("whheart").checked = !!state.notifyHeartbeat;
+  service = ["telegram","discord","pushover","ntfy","custom"].includes(state.service) ? state.service : "telegram";
+  $("ntfysrv").value = state.ntfyServer || "https://ntfy.sh";
+  $("whmethod").value = ["POST","PUT","GET"].includes(state.customMethod) ? state.customMethod : "POST";
+  $("whtype").value = ["json","form","text"].includes(state.customType) ? state.customType : "json";
+  $("whbody").value = state.customBody || "";
+  $("measmin").value = state.measureMinutes || 60;
+  $("clearntfytokenrow").hidden = !state.ntfyTokenSet; $("clearwhheaderrow").hidden = !state.customHeaderSet;
+  setMode(state.ip ? "static" : "dhcp");
+  applyTexts(); go(0); loadNets(false); pollContact();
+})();
+</script>
+</body>
+</html>
